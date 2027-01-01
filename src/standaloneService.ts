@@ -45,10 +45,10 @@ async function readSmallJson(req: http.IncomingMessage, limit: number): Promise<
   }
 }
 
-const HTML = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Antigravity Model Manager</title><link rel="stylesheet" href="/_addon/style.css">
-<body><main data-testid="settings-view"><h1>Antigravity Model Manager</h1><p>Models, providers and diagnostics for your local IDE proxy.</p>
-<p id="connection-status" role="status"></p><section id="settings"><h2>Models &amp; Usage</h2></section></main>
+const HTML = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Administrador de modelos de Antigravity</title><link rel="stylesheet" href="/_addon/style.css">
+<body><main data-testid="settings-view"><h1>Administrador de modelos de Antigravity</h1><p>Modelos, proveedores y diagnóstico para tu proxy local del IDE.</p>
+<p id="connection-status" role="status"></p><section id="settings"><h2>Modelos</h2></section></main>
 <script src="/_addon/app.js"></script></body></html>`;
 const STYLE = `:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#111318;color:#e7e9ed}body{margin:0}main{max-width:1100px;margin:3rem auto;padding:0 1.5rem}button,input,select,textarea{font:inherit}button{cursor:pointer}h1{font-size:1.8rem}p{color:#b7bfcc}a{color:#91bcff}`;
 const BRIDGE = `const key='antigravity-addon-token';
@@ -65,7 +65,7 @@ const connectEvents=async()=>{
  try{
   await ready;if(abort.signal.aborted)return;
   const response=await fetch('/_addon/events',{headers:{'Accept':'text/event-stream','Authorization':'Bearer '+(sessionStorage.getItem(key)||'')},cache:'no-store',signal:abort.signal});
-  if(!response.ok||!response.body)throw new Error('Provider event stream unavailable');
+  if(!response.ok||!response.body)throw new Error('Flujo de eventos de proveedores no disponible');
   eventDelay=250;const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='';
   while(!abort.signal.aborted){const part=await reader.read();if(part.done)break;buffer+=decoder.decode(part.value,{stream:true});if(buffer.length>16384){await reader.cancel();break;}
    let boundary;while((boundary=buffer.indexOf('\\n\\n'))>=0){const frame=buffer.slice(0,boundary);buffer=buffer.slice(boundary+2);let name='',data='';for(const line of frame.split('\\n')){if(line.startsWith('event:'))name=line.slice(6).trim();else if(line.startsWith('data:'))data+=line.slice(5).trim();}
@@ -79,12 +79,12 @@ const connectEvents=async()=>{
 const bridge={invoke:async(channel,...args)=>{
  await ready;
  const response=await fetch('/_addon/rpc',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(sessionStorage.getItem(key)||'')},body:JSON.stringify({channel,args})});
- const value=await response.json();if(!response.ok)throw new Error(value.error||'Management request failed');return value;
+ const value=await response.json();if(!response.ok)throw new Error(value.error||'Error en la solicitud de administración');return value;
 }};
 bridge.on=(channel,listener)=>{if(channel==='storage:providers-changed'&&typeof listener==='function'){let values=listeners.get(channel);if(!values){values=new Set();listeners.set(channel,values);}values.add(listener);if(!eventAbort&&eventRetry===null)connectEvents();}return bridge;};
 bridge.removeListener=(channel,listener)=>{if(channel==='storage:providers-changed'){const values=listeners.get(channel);values?.delete(listener);if(!values?.size){listeners.delete(channel);stopEvents();}}return bridge;};
 addEventListener('pagehide',stopEvents,{once:true});
-ready.then(()=>{if(!sessionStorage.getItem(key))document.getElementById('connection-status').textContent='Run npm run proxy:start -- --open again to connect.';});
+ready.then(()=>{if(!sessionStorage.getItem(key))document.getElementById('connection-status').textContent='Ejecuta npm run proxy:start -- --open nuevamente para conectarte.';});
 `;
 
 export async function startStandaloneService(
@@ -171,12 +171,12 @@ export async function startStandaloneService(
         if (pending && Date.now() < pending.expires && equalSecret(supplied, pending.code)) {
           handoff = undefined;
           respond(res, 200, { token: options.token });
-        } else respond(res, 401, { error: 'This sign-in code is not valid. Run proxy:start -- --open again.' });
+        } else respond(res, 401, { error: 'Este código de inicio de sesión no es válido. Ejecuta proxy:start -- --open nuevamente.' });
       });
       return true;
     }
     if (!equalToken(req.headers.authorization, options.token)) {
-      respond(res, 401, { error: 'Open the authenticated management URL from proxy:start' });
+      respond(res, 401, { error: 'Abre la URL de administración autenticada desde proxy:start' });
       return true;
     }
     if (req.method === 'GET' && req.url === '/_addon/events') {
@@ -254,7 +254,7 @@ export async function startStandaloneService(
       return true;
     }
     if (req.method !== 'POST' || req.url !== '/_addon/rpc') {
-      respond(res, 404, { error: 'Unknown management route' });
+      respond(res, 404, { error: 'Ruta de administración desconocida' });
       return true;
     }
     if (req.headers['content-type']?.split(';')[0] !== 'application/json') {
@@ -267,7 +267,7 @@ export async function startStandaloneService(
       for await (const chunk of req) {
         length += chunk.length;
         if (length > 1024 * 1024) {
-          respond(res, 413, { error: 'Management request exceeds 1 MB' });
+          respond(res, 413, { error: 'La solicitud de administración supera 1 MB' });
           return;
         }
         chunks.push(Buffer.from(chunk));
@@ -276,7 +276,7 @@ export async function startStandaloneService(
       try {
         payload = JSON.parse(Buffer.concat(chunks).toString('utf8'));
       } catch {
-        respond(res, 400, { error: 'Invalid JSON' });
+        respond(res, 400, { error: 'JSON no válido' });
         return;
       }
       if (
@@ -286,7 +286,7 @@ export async function startStandaloneService(
         !Array.isArray(payload.args) ||
         payload.args.length > 10
       ) {
-        respond(res, 400, { error: 'Unknown management action or invalid arguments' });
+        respond(res, 400, { error: 'Acción de administración desconocida o argumentos no válidos' });
         return;
       }
       try {
@@ -300,7 +300,7 @@ export async function startStandaloneService(
           ...(conflicts.length ? { conflicts } : {}) });
       }
     })().catch(() => {
-      if (!res.writableEnded && !res.destroyed) respond(res, 400, { error: 'Management request interrupted' });
+      if (!res.writableEnded && !res.destroyed) respond(res, 400, { error: 'Solicitud de administración interrumpida' });
     });
     return true;
   };

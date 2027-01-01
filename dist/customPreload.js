@@ -159,7 +159,7 @@ function installProviderManager() {
     }
     function serviceInvoke(action, payload) {
         if (!PROVIDER_ACTIONS.has(action))
-            return Promise.reject(new Error('Unsupported provider manager action.'));
+            return Promise.reject(new Error('Acción del administrador de proveedores no admitida.'));
         return payload === undefined ? electron_1.ipcRenderer.invoke(action) : electron_1.ipcRenderer.invoke(action, payload);
     }
     function removeMountedManager() {
@@ -180,7 +180,7 @@ function installProviderManager() {
     function createManagerHost() {
         const element = document.createElement('section');
         element.id = HOST_ID;
-        element.setAttribute('aria-label', 'Provider manager');
+        element.setAttribute('aria-label', 'Administrador de proveedores');
         Object.assign(element.style, {
             display: 'block', width: '100%', minWidth: '0', boxSizing: 'border-box',
             alignSelf: 'stretch', flex: '0 0 auto', gridColumn: '1 / -1',
@@ -215,7 +215,7 @@ function installProviderManager() {
         placeManagerHost(target);
         const mount = globalThis.__agyProviderManagerMount;
         if (typeof mount !== 'function') {
-            showMountError(target, 'Provider manager could not be loaded. Reload the settings page to try again.');
+            showMountError(target, 'No se pudo cargar el administrador de proveedores. Recarga la página de configuración para intentarlo de nuevo.');
             return;
         }
         const invoke = async (action, payload) => {
@@ -235,14 +235,14 @@ function installProviderManager() {
         try {
             const mounted = mount(host, invoke, { onChanged });
             if (!mounted || typeof mounted.destroy !== 'function' || typeof mounted.reload !== 'function')
-                throw new Error('Provider manager mount hook returned an invalid controller.');
+                throw new Error('El punto de montaje del administrador de proveedores devolvió un controlador no válido.');
             controller = mounted;
         }
         catch (error) {
             controller = undefined;
             showMountError(target, error && typeof error === 'object' && 'message' in error
-                ? String(error.message || 'Provider manager could not be mounted.')
-                : 'Provider manager could not be mounted.');
+                ? String(error.message || 'No se pudo montar el administrador de proveedores.')
+                : 'No se pudo montar el administrador de proveedores.');
         }
     }
     function reconcile() {

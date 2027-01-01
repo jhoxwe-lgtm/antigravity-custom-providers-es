@@ -101,7 +101,7 @@ export async function checkRunningProcesses(
         running: [],
         otherInstallations: [],
         unverifiable: [],
-        warning: '尚未选定有效的安装目录，无法按目录匹配进程。',
+        warning: 'Aún no se ha seleccionado un directorio de instalación válido; no se pueden verificar procesos por ruta.',
       };
     }
     try {
@@ -118,7 +118,7 @@ export async function checkRunningProcesses(
         unverifiable: classified.unverifiable,
         warning:
           totalBlocking > 0
-            ? '检测到正在运行的 Antigravity 或语言服务器进程。请先手动完全退出 Antigravity（含托盘图标），本工具不会强制结束进程。'
+            ? 'Se detectaron procesos en ejecución de Antigravity o del servidor de lenguaje. Cierra Antigravity por completo (incluido el ícono de la bandeja); esta herramienta no finaliza procesos a la fuerza.'
             : undefined,
       };
     } catch (error) {
@@ -127,7 +127,7 @@ export async function checkRunningProcesses(
         running: [],
         otherInstallations: [],
         unverifiable: [],
-        error: `无法自动检测 Windows 进程：${(error as Error).message}。请手动确认 Antigravity 已完全退出。`,
+        error: `No se pudieron detectar automáticamente los procesos de Windows: ${(error as Error).message}. Verifica manualmente que Antigravity esté cerrado por completo.`,
       };
     }
   }
@@ -156,7 +156,7 @@ export async function checkRunningProcesses(
       unverifiable: [],
       warning:
         running.length > 0
-          ? '检测到正在运行的 Antigravity 或语言服务器进程。请先手动完全退出 Antigravity，本工具不会强制结束进程。'
+          ? 'Se detectaron procesos en ejecución de Antigravity o del servidor de lenguaje. Cierra Antigravity por completo; esta herramienta no finaliza procesos a la fuerza.'
           : undefined,
     };
   } catch {
@@ -165,7 +165,7 @@ export async function checkRunningProcesses(
       running: [],
       otherInstallations: [],
       unverifiable: [],
-      warning: '请手动确认 Antigravity 及语言服务器已完全关闭。',
+      warning: 'Verifica manualmente que Antigravity y el servidor de lenguaje estén completamente cerrados.',
     };
   }
 }
@@ -205,9 +205,9 @@ export async function runPreflightCheck(options: InstallerRunOptions): Promise<P
       payloadSource: payload.source,
       payloadFileCount: payload.fileCount,
       hooksVerified: [
-        'dist/main.js -> app.whenReady() 启动钩子',
-        'dist/languageServer.js -> startLanguageServer 本地推理端点参数',
-        'dist/preload.js -> 设置界面安全注入脚本',
+        'dist/main.js -> gancho de inicio app.whenReady()',
+        'dist/languageServer.js -> argumentos de endpoint local de startLanguageServer',
+        'dist/preload.js -> script de inyección segura en la interfaz de configuración',
       ],
     };
   }, options.payloadOverrides);
@@ -227,11 +227,11 @@ export async function runInstall(
 
     if (options.macClone) {
       const total = 4;
-      emit(1, total, '已校验内置补丁包完整性，准备克隆官方 .app 应用包...');
+      emit(1, total, 'Integridad del paquete integrado verificada; preparando la clonación del paquete .app oficial...');
       const sourceApp = /\.app[\\/]Contents[\\/]Resources$/i.test(options.resources)
         ? path.dirname(path.dirname(options.resources))
         : options.resources;
-      emit(2, total, '正在复制官方 .app 并写入补丁（官方原版不会被修改）...');
+      emit(2, total, 'Copiando el .app oficial y aplicando el parche (la aplicación original no se modificará)...');
       const cloneResult = await cloneMacApp(
         {
           source: sourceApp,
@@ -251,8 +251,8 @@ export async function runInstall(
             ),
         },
       );
-      emit(3, total, '已完成 ElectronAsarIntegrity 更新与 Ad-hoc 代码重签名校验。');
-      emit(4, total, `克隆副本已就绪：${cloneResult.target}`);
+      emit(3, total, 'Se completó la actualización de ElectronAsarIntegrity y la verificación de firma ad-hoc.');
+      emit(4, total, `Copia clonada lista: ${cloneResult.target}`);
       return {
         mode: 'macos-clone',
         resources: path.join(cloneResult.target, 'Contents', 'Resources'),
@@ -266,8 +266,8 @@ export async function runInstall(
     }
 
     const total = 4;
-    emit(1, total, `已校验补丁包（${payload.fileCount} 个文件，来源：${payload.source === 'embedded' ? '二进制内置' : '工作区'}）`);
-    emit(2, total, '正在执行 AST 安全预检、解包原版 app.asar 并写入扩展模块...');
+    emit(1, total, `Paquete de parche verificado (${payload.fileCount} archivos, origen: ${payload.source === 'embedded' ? 'integrado en el binario' : 'espacio de trabajo'})`);
+    emit(2, total, 'Ejecutando verificación AST, extrayendo app.asar original e incorporando módulos de extensión...');
     const result = await deploy(
       {
         resources: options.resources,
@@ -280,8 +280,8 @@ export async function runInstall(
       },
       pack ? { pack } : {},
     );
-    emit(3, total, '已完成新 app.asar 完整性校验与原子替换，并保留原版备份。');
-    emit(4, total, `安装完成：Antigravity ${result.version}`);
+    emit(3, total, 'Integridad del nuevo app.asar verificada, reemplazo atómico completado y respaldo original conservado.');
+    emit(4, total, `Instalación completada: Antigravity ${result.version}`);
     return {
       mode: 'in-place',
       resources: result.resources || options.resources,
@@ -308,7 +308,7 @@ export async function runUninstall(
   };
 
   if (options.mode === 'macos-clone-remove') {
-    emit(1, 3, '正在校验目标是否为本工具创建的 macOS 克隆副本...');
+    emit(1, 3, 'Verificando que el destino sea una copia clonada de macOS creada por esta herramienta...');
     const inspected = inspectInstallationPath(options.resources, {
       platform: options.platform,
       env: options.env,
@@ -320,15 +320,15 @@ export async function runUninstall(
       !inspected.rootPath.endsWith('.app')
     ) {
       throw new Error(
-        'REFUSE_REMOVE: 目标不是由本工具创建的 .addmodel 克隆副本，已拒绝删除以保护官方应用。',
+        'REFUSE_REMOVE: El destino no es una copia clonada .addmodel creada por esta herramienta; se canceló la eliminación para proteger la aplicación oficial.',
       );
     }
-    emit(2, 3, `正在移除克隆应用：${inspected.rootPath}`);
+    emit(2, 3, `Eliminando aplicación clonada: ${inspected.rootPath}`);
     fs.rmSync(inspected.rootPath, { recursive: true, force: true });
     if (inspected.resourcesPath) {
       removeRestoreData(inspected.resourcesPath, { stateHome: options.stateHome });
     }
-    emit(3, 3, '克隆副本已移除，官方原版 Antigravity 未受影响，用户模型配置已保留。');
+    emit(3, 3, 'Copia clonada eliminada. La aplicación oficial de Antigravity no fue afectada y la configuración de modelos se conservó.');
     return {
       mode: 'macos-clone-remove',
       target: inspected.rootPath,
@@ -337,16 +337,16 @@ export async function runUninstall(
   }
 
   if (options.mode === 'cleanup-obsolete') {
-    emit(1, 2, '正在清理已过期的旧版本备份记录（不会修改当前应用文件）...');
+    emit(1, 2, 'Limpiando registros de respaldo obsoletos (no se modificarán los archivos actuales de la aplicación)...');
     removeRestoreData(options.resources, { stateHome: options.stateHome });
-    emit(2, 2, '已清理过期备份记录。');
+    emit(2, 2, 'Registros de respaldo obsoletos eliminados.');
     return {
       mode: 'cleanup-obsolete',
       target: options.resources,
     };
   }
 
-  emit(1, 3, '正在校验当前补丁指纹与已保存的原版 SHA-256 备份...');
+  emit(1, 3, 'Verificando la huella del parche actual y el respaldo SHA-256 original guardado...');
   const result = await deploy({
     resources: options.resources,
     restore: true,
@@ -354,8 +354,8 @@ export async function runUninstall(
     platform: options.platform,
     env: options.env,
   });
-  emit(2, 3, '已原子还原 app.asar、原生文件及语言服务器，并清理部署备份。');
-  emit(3, 3, '卸载还原完成！用户配置目录（~/.gemini/antigravity）已完整保留。');
+  emit(2, 3, 'Se restauraron atómicamente app.asar, los archivos nativos y el servidor de lenguaje, y se limpió el respaldo de despliegue.');
+  emit(3, 3, 'Desinstalación y restauración completadas. El directorio de usuario (~/.gemini/antigravity) se conservó intacto.');
   return {
     mode: 'restore',
     target: result.resources || options.resources,
@@ -387,13 +387,13 @@ export async function runDiagnostics(options: {
   try {
     await withMaterializedPayload((payload) => {
       add(
-        '补丁包完整性',
+        'Integridad del paquete de parche',
         'ok',
-        `${payload.source === 'embedded' ? '二进制内置' : '工作区'}补丁完整，共 ${payload.fileCount} 个核心与 YAML 运行时文件（v${payload.version}）`,
+        `Paquete ${payload.source === 'embedded' ? 'integrado en el binario' : 'del espacio de trabajo'} íntegro: ${payload.fileCount} archivos principales y runtime YAML (v${payload.version})`,
       );
     }, options.payloadOverrides);
   } catch (error) {
-    add('补丁包完整性', 'error', (error as Error).message);
+    add('Integridad del paquete de parche', 'error', (error as Error).message);
   }
 
   // 2. Installation preflight
@@ -404,11 +404,11 @@ export async function runDiagnostics(options: {
       stateHome: options.stateHome,
     });
     if (inspected.kind === 'macos-clone') {
-      add('安装目标', 'ok', `macOS 克隆副本 (${inspected.version || '未知版本'})：${inspected.rootPath}`);
+      add('Destino de instalación', 'ok', `Copia clonada de macOS (${inspected.version || 'versión desconocida'}): ${inspected.rootPath}`);
     } else if (inspected.kind === 'ide') {
-      add('安装目标', 'warning', inspected.error || '检测到 Antigravity IDE，不适用独立版补丁。');
+      add('Destino de instalación', 'warning', inspected.error || 'Se detectó Antigravity IDE; el parche independiente no aplica.');
     } else if (inspected.kind === 'invalid') {
-      add('安装目标', 'error', inspected.error || '安装目录无效。');
+      add('Destino de instalación', 'error', inspected.error || 'Directorio de instalación no válido.');
     } else {
       try {
         const pre = await runPreflightCheck({
@@ -419,26 +419,26 @@ export async function runDiagnostics(options: {
           payloadOverrides: options.payloadOverrides,
         });
         add(
-          '安装目标预检',
+          'Verificación previa de instalación',
           'ok',
-          `独立桌面版 v${pre.version} 预检通过（${pre.isReapply ? '已安装补丁，可覆盖更新或还原' : '官方原版，可安全安装'}）`,
+          `Versión de escritorio independiente v${pre.version} verificada (${pre.isReapply ? 'parche ya instalado; se puede actualizar o restaurar' : 'original oficial; lista para instalar'})`,
         );
         const endpointCheck = languageServerEndpointCheck(pre.binaryMode);
         if (endpointCheck) {
           add(
-            'Windows 模型目录端点',
+            'Endpoint del catálogo de modelos en Windows',
             endpointCheck.status as DiagnosticCheck['status'],
             pre.binaryMode === 'dynamic'
-              ? '当前 language_server.exe 仍指向远程 Cloud Code 端点。如原生模型列表中缺少自定义模型，可在安装向导中勾选「修补 language_server.exe」（需占用本地 50999 端口）。'
-              : 'language_server.exe 已配置为本地代理端口 50999。',
+              ? 'language_server.exe sigue apuntando al endpoint remoto de Cloud Code. Si faltan modelos personalizados en el selector nativo, marca "Parchear language_server.exe" en el asistente (requiere el puerto local 50999).'
+              : 'language_server.exe está configurado para el puerto de proxy local 50999.',
           );
         }
       } catch (error) {
-        add('安装目标预检', 'error', (error as Error).message);
+        add('Verificación previa de instalación', 'error', (error as Error).message);
       }
     }
   } else {
-    add('安装目标', 'info', '尚未选择 Antigravity 目录（可先在「目录检测」页识别或手动输入）。');
+    add('Destino de instalación', 'info', 'Aún no se ha seleccionado un directorio de Antigravity (puedes detectarlo o ingresarlo en la pestaña "Detectar").');
   }
 
   // 3. YAML configuration (`providers.yaml`)
@@ -454,15 +454,15 @@ export async function runDiagnostics(options: {
       );
       const warnCount = parsed.diagnostics.length;
       add(
-        'YAML 配置 (providers.yaml)',
+        'Configuración YAML (providers.yaml)',
         warnCount > 0 ? 'warning' : 'ok',
-        `${providerCount} 个 Provider、${modelCount} 个模型、${parsed.config.routing.rules.length} 条路由规则${warnCount > 0 ? `（含 ${warnCount} 条诊断提示）` : ''}`,
+        `${providerCount} proveedores, ${modelCount} modelos, ${parsed.config.routing.rules.length} reglas de enrutamiento${warnCount > 0 ? ` (${warnCount} avisos de diagnóstico)` : ''}`,
       );
     } catch (error) {
-      add('YAML 配置 (providers.yaml)', 'error', `YAML 配置校验失败：${(error as Error).message}`);
+      add('Configuración YAML (providers.yaml)', 'error', `Falló la validación de YAML: ${(error as Error).message}`);
     }
   } else {
-    add('YAML 配置 (providers.yaml)', 'info', '尚未创建 providers.yaml');
+    add('Configuración YAML (providers.yaml)', 'info', 'Aún no se ha creado providers.yaml');
   }
 
   // 4. Legacy JSON configuration (`custom_models.json`)
@@ -480,15 +480,15 @@ export async function runDiagnostics(options: {
         if (!validateCustomModel(copy).valid) invalid++;
       }
       add(
-        '旧版配置 (custom_models.json)',
+        'Configuración anterior (custom_models.json)',
         invalid > 0 ? 'error' : fallbackWarn > 0 ? 'warning' : 'ok',
-        `${models.length} 个模型，${invalid} 个无效${fallbackWarn > 0 ? `，${fallbackWarn} 个含已弃用的 fallback 字段` : ''}`,
+        `${models.length} modelos, ${invalid} no válidos${fallbackWarn > 0 ? `, ${fallbackWarn} con campos fallback obsoletos` : ''}`,
       );
     } catch {
-      add('旧版配置 (custom_models.json)', 'error', '无法解析 custom_models.json，请检查 JSON 语法。');
+      add('Configuración anterior (custom_models.json)', 'error', 'No se pudo analizar custom_models.json; revisa la sintaxis JSON.');
     }
   } else {
-    add('旧版配置 (custom_models.json)', 'info', '无旧版 custom_models.json');
+    add('Configuración anterior (custom_models.json)', 'info', 'No existe custom_models.json anterior');
   }
 
   // 5. Encrypted credentials presence (metadata only - NEVER decrypt or print values)
@@ -503,12 +503,12 @@ export async function runDiagnostics(options: {
         parsed && parsed.version === 1 && parsed.providers && typeof parsed.providers === 'object'
           ? Object.keys(parsed.providers).length
           : 0;
-      add('凭据存储 (provider_credentials.json)', 'ok', `已存在加密凭据文件（含 ${count} 条 Provider 加密记录）`);
+      add('Almacén de credenciales (provider_credentials.json)', 'ok', `Archivo cifrado presente (${count} registros de proveedor cifrados)`);
     } catch {
-      add('凭据存储 (provider_credentials.json)', 'error', '凭据文件格式损坏，需在 Antigravity 设置中重新录入密钥。');
+      add('Almacén de credenciales (provider_credentials.json)', 'error', 'El archivo de credenciales está dañado; vuelve a ingresar las claves en la configuración de Antigravity.');
     }
   } else {
-    add('凭据存储 (provider_credentials.json)', 'info', '暂无本地加密凭据文件（也可使用 apiKeyEnv 环境变量）');
+    add('Almacén de credenciales (provider_credentials.json)', 'info', 'Sin archivo local de credenciales cifradas (también puedes usar la variable apiKeyEnv)');
   }
 
   // 6. Local proxy health probe
@@ -516,17 +516,17 @@ export async function runDiagnostics(options: {
   try {
     const url = new URL(endpoint);
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
-      throw new Error('无效的代理 URL');
+      throw new Error('URL de proxy no válida');
     }
     url.pathname = '/health';
     url.search = '';
     url.hash = '';
     const response = await fetch(url, { signal: AbortSignal.timeout(1500), redirect: 'error' });
     const value = await response.json();
-    if (!response.ok || !value || typeof value !== 'object') throw new Error('非健康响应');
-    add('本地模型代理 (127.0.0.1:50999)', 'ok', '代理健康端点已响应');
+    if (!response.ok || !value || typeof value !== 'object') throw new Error('Respuesta no saludable');
+    add('Proxy local de modelos (127.0.0.1:50999)', 'ok', 'El endpoint de salud del proxy respondió correctamente');
   } catch {
-    add('本地模型代理 (127.0.0.1:50999)', 'info', '未检测到运行中的本地代理（打开 Antigravity 后通常自动启动）');
+    add('Proxy local de modelos (127.0.0.1:50999)', 'info', 'No se detectó un proxy local en ejecución (suele iniciarse automáticamente al abrir Antigravity)');
   }
 
   return {

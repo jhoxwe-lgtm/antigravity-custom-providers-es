@@ -42,10 +42,10 @@ const PORTABLE_ALLOWLIST = new Set<string>([
 
 const NON_DECRYPTING_CODEC: SecretCodec = {
   encryptString() {
-    throw new Error('Standalone TUI does not encrypt or write plaintext secrets.');
+    throw new Error('La TUI independiente no cifra ni escribe secretos en texto plano.');
   },
   decryptString() {
-    throw new Error('Standalone TUI does not decrypt host secrets.');
+    throw new Error('La TUI independiente no descifra secretos del host.');
   },
 };
 
@@ -85,14 +85,14 @@ function writeFileAtomic(filename: string, content: string | Buffer, mode = 0o60
 function readBoundedUtf8(filename: string, label: string): string {
   const resolved = path.resolve(filename);
   if (!fs.existsSync(resolved)) {
-    throw new Error(`找不到${label}：${resolved}`);
+    throw new Error(`No se encontró ${label}: ${resolved}`);
   }
   const stat = fs.lstatSync(resolved);
   if (stat.isSymbolicLink() || !stat.isFile()) {
-    throw new Error(`${label}必须是普通文件（拒绝符号链接或目录）：${resolved}`);
+    throw new Error(`${label} debe ser un archivo regular (se rechazan enlaces simbólicos o directorios): ${resolved}`);
   }
   if (stat.size > MAX_IMPORT_BYTES) {
-    throw new Error(`${label}超过 4 MB 大小限制。`);
+    throw new Error(`${label} supera el límite de 4 MB.`);
   }
   return fs.readFileSync(resolved, 'utf8');
 }
@@ -242,7 +242,7 @@ export function inspectDataDirectory(dataDirectory: string): DataDirectoryOvervi
         });
       }
     } catch (err) {
-      error = `providers.yaml 解析失败：${(err as Error).message}`;
+      error = `Error al analizar providers.yaml: ${(err as Error).message}`;
     }
   }
 
@@ -250,7 +250,7 @@ export function inspectDataDirectory(dataDirectory: string): DataDirectoryOvervi
     try {
       legacyModelCount = readModelConfig(legacyPath).length;
     } catch {
-      if (!error) error = 'custom_models.json 无法解析，请检查 JSON 语法。';
+      if (!error) error = 'No se pudo analizar custom_models.json; revisa la sintaxis JSON.';
     }
   }
 
@@ -300,7 +300,7 @@ export function exportProvidersYaml(options: {
   const dataDir = path.resolve(options.dataDirectory);
   const yamlPath = path.join(dataDir, PROVIDER_CONFIG_FILE);
   if (!fs.existsSync(yamlPath)) {
-    throw new Error(`数据目录中尚无 ${PROVIDER_CONFIG_FILE}，无法导出 YAML 配置。`);
+    throw new Error(`El directorio de datos aún no contiene ${PROVIDER_CONFIG_FILE}; no se puede exportar YAML.`);
   }
   const parsed = parseProviderConfig(fs.readFileSync(yamlPath, 'utf8'));
   const config: ProviderConfig = JSON.parse(JSON.stringify(parsed.config));
@@ -309,7 +309,7 @@ export function exportProvidersYaml(options: {
       sameId(p.recordId, options.providerRecordId!),
     );
     if (!match) {
-      throw new Error(`未找到指定的 Provider 记录：${options.providerRecordId}`);
+      throw new Error(`No se encontró el registro de proveedor especificado: ${options.providerRecordId}`);
     }
     config.providers = { [match[0]]: match[1] };
     config.routing = { defaultTarget: 'origin', rules: [] };
@@ -336,7 +336,7 @@ export function previewYamlImport(options: {
   if (fs.existsSync(sourcePath) && fs.lstatSync(sourcePath).isDirectory()) {
     sourcePath = path.join(sourcePath, PROVIDER_CONFIG_FILE);
   }
-  const rawYaml = readBoundedUtf8(sourcePath, 'YAML 配置文件');
+  const rawYaml = readBoundedUtf8(sourcePath, 'archivo de configuración YAML');
   const parsedIncoming = parseProviderConfig(rawYaml);
   const normalizedIncoming = normalizeProviderConfig(parsedIncoming.config);
 
@@ -347,11 +347,11 @@ export function previewYamlImport(options: {
   if (!hasExistingYaml) {
     const providers = Object.values(normalizedIncoming.config.providers);
     const warnings = [
-      '导入 YAML 不包含 API Key 或私密请求头；导入后请在 Antigravity 设置中为各 Provider 录入密钥（或配置 apiKeyEnv）。',
+      'El YAML importado no contiene claves de API ni encabezados privados. Después de importar, ingresa las claves en la configuración de Antigravity (o usa apiKeyEnv).',
     ];
     if (hasLegacyConflict) {
       warnings.push(
-        '检测到数据目录存在旧版 custom_models.json。确认导入将在备份旧文件后启用新的 providers.yaml 配置模式。',
+        'Se detectó un archivo custom_models.json anterior. Al confirmar la importación se respaldará el archivo antiguo y se activará el modo providers.yaml.',
       );
     }
     return {
@@ -425,9 +425,9 @@ export function previewYamlImport(options: {
       deletedItems: result.preview.deleted || [],
       diagnostics: result.preview.diagnostics || [],
       warnings: [
-        '导入 YAML 不包含 API Key 或私密请求头；匹配 UUID 的已有密钥会被保留，新增 Provider 需在 Antigravity 设置中填写密钥。',
+        'El YAML importado no contiene claves de API ni encabezados privados; se conservarán las claves existentes cuyos UUID coincidan y los proveedores nuevos requerirán ingresar su clave en Antigravity.',
         ...(result.preview.deleted.length > 0
-          ? [`本次替换将移除 ${result.preview.deleted.length} 个现有 Provider/模型（并清理对应已删除 Provider 的密钥记录）。`]
+          ? [`Este reemplazo eliminará ${result.preview.deleted.length} proveedores/modelos existentes (y borrará las claves de los proveedores eliminados).`]
           : []),
       ],
       normalizedYaml: serializeProviderConfig(result.preview.config),
@@ -517,7 +517,7 @@ export function exportPortableBundle(options: {
   }
 
   if (Object.keys(files).length === 0) {
-    throw new Error(`数据目录 ${dataDir} 中没有可导出的配置文件。`);
+    throw new Error(`No hay archivos de configuración exportables en ${dataDir}.`);
   }
 
   const bundle: PortableBundle = {
@@ -548,12 +548,12 @@ export function previewPortableBundle(sourcePath: string): {
   bundle: PortableBundle;
 } {
   const resolved = path.resolve(sourcePath);
-  const raw = readBoundedUtf8(resolved, '配置数据包');
+  const raw = readBoundedUtf8(resolved, 'paquete de datos de configuración');
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    throw new Error('配置数据包不是有效的 JSON 文件。');
+    throw new Error('El paquete de configuración no es un archivo JSON válido.');
   }
 
   const bundle = parsed as PortableBundle;
@@ -567,12 +567,12 @@ export function previewPortableBundle(sourcePath: string): {
     !bundle.sha256 ||
     typeof bundle.sha256 !== 'object'
   ) {
-    throw new Error('配置数据包格式不受支持或结构无效。');
+    throw new Error('El formato del paquete de configuración no es compatible o su estructura es inválida.');
   }
 
   const fileNames = Object.keys(bundle.files);
   if (fileNames.length === 0) {
-    throw new Error('配置数据包不包含任何配置文件。');
+    throw new Error('El paquete de configuración no contiene ningún archivo.');
   }
 
   let providerCount = 0;
@@ -580,14 +580,14 @@ export function previewPortableBundle(sourcePath: string): {
 
   for (const name of fileNames) {
     if (!PORTABLE_ALLOWLIST.has(name)) {
-      throw new Error(`配置数据包包含不受允许的文件项（已拒绝）：${name}`);
+      throw new Error(`El paquete contiene un archivo no permitido (rechazado): ${name}`);
     }
     const content = bundle.files[name];
     if (typeof content !== 'string') {
-      throw new Error(`配置数据包文件项内容无效：${name}`);
+      throw new Error(`Contenido inválido para el archivo del paquete: ${name}`);
     }
     if (sha256(content) !== bundle.sha256[name]) {
-      throw new Error(`配置数据包 SHA-256 校验失败：${name}`);
+      throw new Error(`Falló la verificación SHA-256 del paquete para: ${name}`);
     }
     if (name === 'providers.yaml') {
       const config = parseProviderConfig(content).config;
@@ -599,19 +599,19 @@ export function previewPortableBundle(sourcePath: string): {
   }
 
   const warnings = [
-    '导入数据包前会自动将当前数据目录备份到 backups/ 目录。',
-    '配置数据包不含 API Key 或私密请求头；匹配 UUID 的本机已有密钥会被保留，新设备需重新录入 API Key。',
+    'Antes de importar el paquete se respaldará automáticamente el directorio de datos actual en backups/.',
+    'El paquete no contiene claves de API ni encabezados privados; se conservarán las claves locales cuyos UUID coincidan y en un equipo nuevo deberás volver a ingresarlas.',
   ];
   if (bundle.files['custom_models.json']) {
-    warnings.push('数据包内包含已脱敏的旧版 custom_models.json（其中的密钥已清除）。');
+    warnings.push('El paquete incluye un archivo custom_models.json anterior sin datos sensibles (se eliminaron las claves).');
   }
 
   return {
     bundle,
     preview: {
       sourcePath: resolved,
-      exportedAt: bundle.exportedAt || '未知时间',
-      addonVersion: bundle.addonVersion || '未知版本',
+      exportedAt: bundle.exportedAt || 'fecha desconocida',
+      addonVersion: bundle.addonVersion || 'versión desconocida',
       fileNames: fileNames.sort(),
       providerCount,
       modelCount,
@@ -670,7 +670,7 @@ export function createLocalBackup(options: {
 }): { backupDirectory: string; copiedFiles: string[]; includesCredentials: boolean } {
   const dataDir = path.resolve(options.dataDirectory);
   if (!fs.existsSync(dataDir)) {
-    throw new Error(`数据目录不存在：${dataDir}`);
+    throw new Error(`El directorio de datos no existe: ${dataDir}`);
   }
   const targetDir = path.resolve(
     options.backupDirectory || path.join(dataDir, 'backups', `manual-${timestampSlug()}`),
@@ -705,7 +705,7 @@ export function createLocalBackup(options: {
 
   if (copiedFiles.length === 0) {
     fs.rmSync(targetDir, { recursive: true, force: true });
-    throw new Error(`数据目录 ${dataDir} 中未找到可备份的配置文件。`);
+    throw new Error(`No se encontraron archivos de configuración para respaldar en ${dataDir}.`);
   }
 
   const includesCredentials = Boolean(
@@ -724,8 +724,8 @@ export function createLocalBackup(options: {
         sourceDirectory: dataDir,
         includesCredentials,
         warning: includesCredentials
-          ? 'This backup contains machine-encrypted credential files. Keep private and never share.'
-          : 'Non-secret configuration backup only.',
+          ? 'Este respaldo contiene archivos de credenciales cifradas localmente. Mantenlo en privado y no lo compartas.'
+          : 'Solo respaldo de configuración sin secretos.',
         files: copiedFiles,
       },
       null,
@@ -745,7 +745,7 @@ export function restoreLocalBackup(options: {
   const dataDir = path.resolve(options.dataDirectory);
   const backupDir = path.resolve(options.backupDirectory);
   if (!fs.existsSync(backupDir) || !fs.lstatSync(backupDir).isDirectory()) {
-    throw new Error(`备份目录不存在或无效：${backupDir}`);
+    throw new Error(`El directorio de respaldo no existe o no es válido: ${backupDir}`);
   }
 
   const allowedFiles = new Set<string>([...PORTABLE_CONFIG_FILES, ...LOCAL_SECRET_FILES]);
@@ -766,7 +766,7 @@ export function restoreLocalBackup(options: {
   }
 
   if (toRestore.length === 0) {
-    throw new Error(`备份目录中未找到可恢复的 Antigravity 配置文件：${backupDir}`);
+    throw new Error(`No se encontraron archivos de configuración de Antigravity para restaurar en: ${backupDir}`);
   }
 
   fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });

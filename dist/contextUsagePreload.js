@@ -123,15 +123,15 @@ window.addEventListener('DOMContentLoaded', () => {
         const estimated = usage?.source === 'estimated' && typeof usage.currentTokens === 'number' && Number.isFinite(usage.currentTokens);
         const count = estimated ? usage.currentTokens : 0;
         let description = estimated
-            ? `Visible transcript estimate: ~${count.toLocaleString('en-US')} tokens`
-            : 'Context usage unavailable';
+            ? `Estimación de transcripción visible: ~${count.toLocaleString('es-419')} tokens`
+            : 'Uso de contexto no disponible';
         if (limit)
-            description += ` / ${limit.toLocaleString('en-US')} context limit (${usage?.limitSource === 'configured' ? 'configured' : 'public catalog'})`;
-        description += '. Hidden prompts, tool definitions and images are not included; actual usage can be higher.';
+            description += ` / límite de contexto de ${limit.toLocaleString('es-419')} (${usage?.limitSource === 'configured' ? 'configurado' : 'catálogo público'})`;
+        description += '. No se incluyen prompts ocultos, definiciones de herramientas ni imágenes; el uso real puede ser mayor.';
         if (!target.conversationId)
-            description += ' The open conversation could not be identified.';
+            description += ' No se pudo identificar la conversación abierta.';
         if (!limit)
-            description += ' Click to look up the model limit in the public catalog.';
+            description += ' Haz clic para consultar el límite del modelo en el catálogo público.';
         if (ring.title !== description) {
             ring.title = description;
             ring.setAttribute('aria-label', description);

@@ -52,7 +52,7 @@ function createProviderManagement(manager, codec, options = {}) {
             return plain;
         }
         catch {
-            throw new Error(`A legacy ${label} cannot be decrypted. Repair it before migrating.`);
+            throw new Error(`No se pudo descifrar ${label === 'key' ? 'una clave de API' : 'un encabezado'} heredado. Repáralo antes de migrar.`);
         }
     };
     service = new providerService_1.ProviderService({
@@ -63,10 +63,10 @@ function createProviderManagement(manager, codec, options = {}) {
                 model.apiKey = decrypt(model.apiKey, 'key');
             if (model.encryptedHeaders && model.customHeaders) {
                 if (typeof model.customHeaders !== 'object' || Array.isArray(model.customHeaders))
-                    throw new Error('Invalid legacy private headers.');
+                    throw new Error('Encabezados privados heredados no válidos.');
                 model.customHeaders = Object.fromEntries(Object.entries(model.customHeaders).map(([name, ciphertext]) => {
                     if (typeof ciphertext !== 'string')
-                        throw new Error('Invalid legacy private header.');
+                        throw new Error('Encabezado privado heredado no válido.');
                     return [name, decrypt(ciphertext, 'header')];
                 }));
             }
@@ -81,7 +81,7 @@ function createProviderManagement(manager, codec, options = {}) {
             }
             catch (error) {
                 if (error.code !== 'ENOENT')
-                    throw new Error('Native model identities cannot be read. Repair them before migration.');
+                    throw new Error('No se pueden leer las identidades de modelos nativos. Repáralas antes de migrar.');
             }
             const plan = (0, providerIdentityMigration_1.planLegacyNativeIdentityMigration)(raw, preview, config);
             return { files: [
@@ -94,10 +94,10 @@ function createProviderManagement(manager, codec, options = {}) {
             const saved = service.runtime.enabled() && typeof payload.providerRecordId === 'string'
                 ? Object.values(service.runtime.config.reload().config.providers).find((provider) => provider.recordId.toLowerCase() === String(payload.providerRecordId).toLowerCase()) : undefined;
             if (payload.providerRecordId !== undefined && !saved)
-                throw new Error('The saved provider record is unavailable. Reload before discovery.');
+                throw new Error('El registro del proveedor guardado no está disponible. Recarga antes de consultar el catálogo.');
             const api = payload.api ?? saved?.api;
             if (!providerConfig_1.PROVIDER_APIS.includes(api))
-                throw new Error('Choose an explicit supported API protocol for discovery.');
+                throw new Error('Selecciona un protocolo de API compatible explícito para consultar el catálogo.');
             const baseURL = payload.baseURL ?? saved?.baseURL;
             const apiKeyEnv = payload.apiKeyEnv ?? saved?.apiKeyEnv;
             // Reuse the same credential-free endpoint/environment validation as YAML, without writing a file.
@@ -119,7 +119,7 @@ function createProviderManagement(manager, codec, options = {}) {
             const freshKey = typeof draft.apiKey === 'string' && !!draft.apiKey;
             const freshEnvironment = typeof payload.apiKeyEnv === 'string' && payload.apiKeyEnv !== saved?.apiKeyEnv;
             if (changed && !freshKey && !freshEnvironment)
-                throw new Error('Enter fresh credentials to discover models after changing the protocol or server address.');
+                throw new Error('Ingresa credenciales nuevas para consultar los modelos después de cambiar el protocolo o la dirección del servidor.');
             let apiKey = freshKey ? draft.apiKey : apiKeyEnv ? process.env[String(apiKeyEnv)] || '' : '';
             let headers = {};
             if (saved && !changed) {
@@ -161,7 +161,7 @@ function createProviderManagement(manager, codec, options = {}) {
                 return { success: true, models, ...(Number.isInteger(result.status) ? { status: result.status } : {}) };
             }
             catch {
-                throw new Error('Model discovery failed. Check the protocol, endpoint, and credentials before retrying.');
+                throw new Error('Falló la detección de modelos. Verifica el protocolo, el endpoint y las credenciales antes de reintentar.');
             }
         },
     });

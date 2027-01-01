@@ -39,7 +39,7 @@ function rebaseProviderEdit(base, latest, incoming, choices) {
             const entries = new Map();
             for (const item of items) {
                 if (!record(item) || typeof item.recordId !== 'string' || entries.has(item.recordId.toLowerCase()))
-                    throw new Error('模型记录缺少唯一 UUID，无法安全合并。');
+                    throw new Error('El registro del modelo no tiene un UUID único; no se puede combinar de forma segura.');
                 entries.set(item.recordId.toLowerCase(), item);
             }
             return entries;
@@ -72,7 +72,7 @@ function rebaseProviderEdit(base, latest, incoming, choices) {
             const result = {};
             for (const key of new Set([...Object.keys(previous), ...Object.keys(live), ...Object.keys(draft)])) {
                 if (['__proto__', 'prototype', 'constructor'].includes(key))
-                    throw new Error('配置字段不安全，无法合并。');
+                    throw new Error('Campo de configuración no seguro; no se puede combinar.');
                 const value = merge(property(previous, key), property(live, key), property(draft, key), path ? `${path}.${key}` : key, [...keys, key]);
                 if (value !== absent)
                     result[key] = value;
@@ -111,7 +111,7 @@ function mountProviderManager(root, invoke, options = {}) {
     const document = root.ownerDocument;
     const container = document.createElement('section');
     container.className = 'agy-provider-manager';
-    container.setAttribute('aria-label', 'Provider 管理');
+    container.setAttribute('aria-label', 'Administración de proveedores');
     root.append(container);
     let state, active = null, pending;
     let disposed = false, busy = false, request = 0, error = '', info = '', deletePending = null;
@@ -204,11 +204,11 @@ function mountProviderManager(root, invoke, options = {}) {
             host.append(element('p', info, 'pm-muted'));
     }
     function cleanMessage(value) {
-        let message = value instanceof Error ? value.message : typeof value === 'string' ? value : '操作失败，请重试。';
+        let message = value instanceof Error ? value.message : typeof value === 'string' ? value : 'La operación falló. Inténtalo de nuevo.';
         for (const draft of drafts.values())
             for (const secret of [draft.apiKey, ...draft.headers.map((header) => header.value)]) {
                 if (secret)
-                    message = message.split(secret).join('[已隐藏]');
+                    message = message.split(secret).join('[Oculto]');
             }
         return message;
     }
@@ -216,8 +216,8 @@ function mountProviderManager(root, invoke, options = {}) {
         const result = await invoke(`storage:providers-${action}`, payload);
         if (result?.success === false) {
             const conflicts = Array.isArray(result.conflicts) ? result.conflicts.filter((item) => typeof item?.path === 'string' && ['edit/edit', 'delete/edit'].includes(item.kind)) : [];
-            const paths = conflicts.map((item) => item.path).join('、');
-            throw Object.assign(new Error(`${cleanMessage(result.error)}${paths ? `\n冲突：${paths}。草稿已保留。` : ''}`), { conflicts });
+            const paths = conflicts.map((item) => item.path).join(', ');
+            throw Object.assign(new Error(`${cleanMessage(result.error)}${paths ? `\nConflicto: ${paths}. El borrador se ha conservado.` : ''}`), { conflicts });
         }
         return result;
     }
@@ -225,7 +225,7 @@ function mountProviderManager(root, invoke, options = {}) {
         draft.dirty = true;
         const badge = container.querySelector('[data-draft-status]');
         if (badge)
-            badge.textContent = '有未保存修改';
+            badge.textContent = 'Cambios sin guardar';
     }
     function draftFor(recordId) {
         const existing = drafts.get(recordId);
@@ -287,11 +287,11 @@ function mountProviderManager(root, invoke, options = {}) {
         if (disposed)
             return;
         if (next?.mode !== 'providers' || !next.config?.providers)
-            throw new Error('无法读取最新 Provider 配置；草稿已保留，请重试。');
+            throw new Error('No se pudo leer la configuración más reciente del proveedor; el borrador se conservó, inténtalo de nuevo.');
         const entries = Object.entries(next.config.providers)
             .filter(([, provider]) => sameId(provider.recordId, draft.provider.recordId));
         if (entries.length > 1)
-            throw new Error('服务器存在重复 Provider UUID，无法安全合并。');
+            throw new Error('El servidor contiene un UUID de proveedor duplicado; no se puede combinar de forma segura.');
         const latest = entries.length ? { providerId: entries[0][0], provider: copy(entries[0][1]) } : null;
         const result = rebaseProviderEdit(base, latest, incoming, {});
         draft.rebase = { base: copy(base), latest, incoming: copy(incoming), choices: {}, fields: result.fields };
@@ -305,7 +305,7 @@ function mountProviderManager(root, invoke, options = {}) {
         busy = true;
         ++request;
         error = '';
-        info = '正在保存…';
+        info = 'Guardando…';
         container.querySelectorAll('input,button,select,textarea')
             .forEach((control) => { control.disabled = true; });
         try {
@@ -314,7 +314,7 @@ function mountProviderManager(root, invoke, options = {}) {
             if (disposed)
                 return false;
             adopt(next);
-            info = '已保存';
+            info = 'Guardado';
             try {
                 options.onChanged?.();
             }
@@ -366,7 +366,7 @@ function mountProviderManager(root, invoke, options = {}) {
             if (disposed)
                 return false;
             adopt(next, false);
-            info = '已保存';
+            info = 'Guardado';
             if (source instanceof HTMLSelectElement)
                 source.dataset.committed = source.value;
             if (settings?.structural)
@@ -397,7 +397,7 @@ function mountProviderManager(root, invoke, options = {}) {
     function uuid() {
         const crypto = document.defaultView?.crypto || globalThis.crypto;
         if (!crypto?.randomUUID)
-            throw new Error('当前环境缺少安全 UUID 支持，无法创建记录。');
+            throw new Error('El entorno actual no admite UUID seguro; no se puede crear el registro.');
         return crypto.randomUUID();
     }
     function newModel(id = '', name) {
@@ -416,10 +416,10 @@ function mountProviderManager(root, invoke, options = {}) {
     /** Why a discovered model would be pre-filled, shown next to its checkbox. */
     function discoverySummary(entry) {
         return [
-            entry.contextWindow === undefined ? '' : `${tokenCount(entry.contextWindow)} 上下文`,
-            entry.maxOutputTokens === undefined ? '' : `${tokenCount(entry.maxOutputTokens)} 输出`,
-            entry.supportsVision ? '图像' : '',
-            entry.supportsThinking ? '推理' : '',
+            entry.contextWindow === undefined ? '' : `${tokenCount(entry.contextWindow)} contexto`,
+            entry.maxOutputTokens === undefined ? '' : `${tokenCount(entry.maxOutputTokens)} salida`,
+            entry.supportsVision ? 'Imagen' : '',
+            entry.supportsThinking ? 'Razonamiento' : '',
         ].filter(Boolean).join(' · ');
     }
     /** Copy catalog metadata into fields the record does not declare; an explicit user value always wins. */
@@ -487,10 +487,10 @@ function mountProviderManager(root, invoke, options = {}) {
     function validate(draft) {
         const problems = Object.values(draft.jsonErrors);
         if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(draft.providerId) || ['__proto__', 'constructor', 'prototype'].includes(draft.providerId))
-            problems.push('Provider ID 只能使用字母、数字、点、下划线和连字符。');
+            problems.push('El ID del proveedor solo puede contener letras, números, puntos, guiones bajos y guiones.');
         const other = state?.config?.providers[draft.providerId];
         if (other && other.recordId !== draft.provider.recordId)
-            problems.push('该 Provider ID 已被另一记录使用。');
+            problems.push('Este ID del proveedor ya está en uso por otro registro.');
         try {
             const url = new URL(draft.provider.baseURL);
             if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password
@@ -498,52 +498,52 @@ function mountProviderManager(root, invoke, options = {}) {
                 throw new Error();
         }
         catch {
-            problems.push('请输入有效且不含密钥的 HTTP(S) Base URL。');
+            problems.push('Ingresa una URL base HTTP(S) válida y sin credenciales.');
         }
         if (draft.provider.apiKeyEnv && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(draft.provider.apiKeyEnv))
-            problems.push('环境变量名称无效。');
+            problems.push('El nombre de la variable de entorno no es válido.');
         function numbers(value, label) {
             for (const field of ['contextWindow', 'maxTokens', 'timeout'])
                 if (value[field] !== undefined
                     && (!Number.isSafeInteger(value[field]) || Number(value[field]) < 1))
-                    problems.push(`${label}的 ${field} 必须为正整数。`);
+                    problems.push(`El campo ${field} de ${label} debe ser un entero positivo.`);
             if (value.maxRetries !== undefined && (!Number.isSafeInteger(value.maxRetries)
                 || Number(value.maxRetries) < 0 || Number(value.maxRetries) > 5))
-                problems.push(`${label}的 maxRetries 必须为 0..5 的整数。`);
+                problems.push(`El campo maxRetries de ${label} debe ser un entero entre 0 y 5.`);
         }
-        numbers(draft.provider, 'Provider');
+        numbers(draft.provider, 'el proveedor');
         draft.provider.models.forEach((model, index) => {
-            const name = `模型 ${index + 1}`;
+            const name = `Modelo ${index + 1}`;
             if (!model.id || model.id !== model.id.trim() || /[\u0000-\u001f\u007f]/.test(model.id))
-                problems.push(`${name}需要有效的上游 Model ID。`);
+                problems.push(`${name} requiere un ID del modelo en el servidor válido.`);
             numbers(model, name);
             const efforts = model.reasoningEfforts;
             if (efforts)
                 for (const [effort, wire] of Object.entries(efforts)) {
                     if (!/^[a-z0-9][a-z0-9_-]{0,31}$/.test(effort))
-                        problems.push(`${name}的档位名「${effort}」无效：只能使用小写字母、数字、- 或 _。`);
+                        problems.push(`El nivel "${effort}" de ${name} no es válido: solo se permiten letras minúsculas, números, - o _.`);
                     if (wire !== null && typeof wire !== 'string')
-                        problems.push(`${name}的 ${effort} 需要字符串 wire 值（留空表示不发送）。`);
+                        problems.push(`El nivel ${effort} de ${name} requiere un valor de texto para el servidor (deja vacío para omitir el parámetro).`);
                 }
             if (model.defaultReasoningEffort && (!efforts || !own(efforts, model.defaultReasoningEffort)))
-                problems.push(`${name}的默认 effort 已不可用，请选择有效档位。`);
+                problems.push(`El nivel de razonamiento predeterminado de ${name} ya no está disponible; selecciona uno válido.`);
         });
         for (const header of draft.headers)
             if ((header.name || header.value) &&
                 (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(header.name) || ['__proto__', 'constructor', 'prototype'].includes(header.name)))
-                problems.push('请求头名称无效。');
+                problems.push('El nombre del encabezado HTTP no es válido.');
         for (const [name, value] of Object.entries(draft.headerPatch)) {
             if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name) || ['__proto__', 'constructor', 'prototype'].includes(name))
-                problems.push('请求头名称无效。');
+                problems.push('El nombre del encabezado HTTP no es válido.');
             if (/[\r\n]/.test(value))
-                problems.push('请求头值不能包含换行。');
+                problems.push('El valor del encabezado no puede contener saltos de línea.');
         }
         function inspect(value) {
             if (!value || typeof value !== 'object')
                 return;
             for (const [key, item] of Object.entries(value)) {
                 if (secretField.test(key) || /fallback/i.test(key))
-                    problems.push('配置中包含秘密字段或已移除的备用链，请改用独立凭据表单。');
+                    problems.push('La configuración contiene campos secretos o cadenas de respaldo ya eliminadas; usa el formulario independiente de credenciales.');
                 inspect(item);
             }
         }
@@ -552,7 +552,7 @@ function mountProviderManager(root, invoke, options = {}) {
     }
     async function save(draft) {
         if (draft.rebase) {
-            error = '请先明确选择冲突字段，或暂不处理。';
+            error = 'Primero selecciona explícitamente cómo resolver los campos en conflicto o déjalo para después.';
             render();
             return false;
         }
@@ -590,14 +590,14 @@ function mountProviderManager(root, invoke, options = {}) {
         mark(draft);
     }
     function advanced(parent, draft, object, prefix) {
-        const details = element('details'), summary = element('summary', '高级：超时、同模型重试与额外请求参数');
+        const details = element('details'), summary = element('summary', 'Avanzado: tiempo de espera, reintentos en el mismo modelo y parámetros adicionales');
         details.append(summary);
         details.dataset.section = `${String(object.recordId)}-advanced`;
         const grid = element('div', undefined, 'pm-grid');
         details.append(grid);
-        for (const [key, label] of [['timeout', '超时（毫秒）'], ['maxRetries', '同模型重试次数（0..5）']]) {
+        for (const [key, label] of [['timeout', 'Tiempo de espera (ms)'], ['maxRetries', 'Reintentos en el mismo modelo (0..5)']]) {
             if (key !== 'maxRetries' && object[key] !== undefined && typeof object[key] !== 'number') {
-                details.append(element('p', `${label}已有扩展配置，未修改时会完整保留。`, 'pm-muted'));
+                details.append(element('p', `${label} ya tiene una configuración extendida; se conservará si no la modificas.`, 'pm-muted'));
                 continue;
             }
             const control = input(grid, label, `${prefix}-${key}`, object[key], (value) => {
@@ -613,7 +613,7 @@ function mountProviderManager(root, invoke, options = {}) {
                 control.max = '5';
         }
         const wrapper = element('label', undefined, 'pm-field');
-        wrapper.append(element('span', '额外请求参数 extraBody（JSON 对象）'));
+        wrapper.append(element('span', 'Parámetros adicionales (extraBody, objeto JSON)'));
         const area = element('textarea');
         area.dataset.field = `${prefix}-extraBody`;
         area.name = `${prefix}-extraBody`;
@@ -634,7 +634,7 @@ function mountProviderManager(root, invoke, options = {}) {
                 object.extraBody = parsed;
             }
             catch {
-                draft.jsonErrors[jsonKey] = 'extraBody 必须为有效 JSON 对象。';
+                draft.jsonErrors[jsonKey] = 'extraBody debe ser un objeto JSON válido.';
             }
         });
         wrapper.append(area);
@@ -645,7 +645,7 @@ function mountProviderManager(root, invoke, options = {}) {
         const section = element('section', undefined, 'pm-model'), prefix = `model-${index}`;
         section.dataset.modelRecordId = model.recordId;
         const heading = element('div', undefined, 'pm-actions');
-        heading.append(element('h4', `模型 ${index + 1}`), button('删除此模型', `remove-model-${index}`, () => {
+        heading.append(element('h4', `Modelo ${index + 1}`), button('Eliminar modelo', `remove-model-${index}`, () => {
             delete draft.jsonErrors[`${model.recordId}-extraBody`];
             delete draft.jsonDrafts[`${model.recordId}-extraBody`];
             draft.provider.models.splice(index, 1);
@@ -655,9 +655,9 @@ function mountProviderManager(root, invoke, options = {}) {
         section.append(heading);
         const grid = element('div', undefined, 'pm-grid');
         section.append(grid);
-        input(grid, '上游 Model ID（允许重复）', `${prefix}-id`, model.id, (value) => { model.id = value; mark(draft); });
-        input(grid, '模型显示名称', `${prefix}-name`, model.name, (value) => optionalText(draft, model, 'name', value));
-        for (const [key, label] of [['contextWindow', '上下文窗口'], ['maxTokens', '最大输出 Tokens']]) {
+        input(grid, 'ID del modelo en el servidor (se permiten duplicados)', `${prefix}-id`, model.id, (value) => { model.id = value; mark(draft); });
+        input(grid, 'Nombre visible del modelo', `${prefix}-name`, model.name, (value) => optionalText(draft, model, 'name', value));
+        for (const [key, label] of [['contextWindow', 'Ventana de contexto'], ['maxTokens', 'Máximo de tokens de salida']]) {
             const control = input(grid, label, `${prefix}-${key}`, model[key], (value) => {
                 if (value === '')
                     delete model[key];
@@ -668,11 +668,11 @@ function mountProviderManager(root, invoke, options = {}) {
             control.min = '1';
             control.step = '1';
         }
-        check(section, '启用模型', `${prefix}-enabled`, model.enabled !== false, (value) => { model.enabled = value; mark(draft); });
+        check(section, 'Habilitar modelo', `${prefix}-enabled`, model.enabled !== false, (value) => { model.enabled = value; mark(draft); });
         const capabilities = element('div');
-        capabilities.append(element('p', '输入能力与角色（新增模型默认不加入角色列表）', 'pm-muted'));
+        capabilities.append(element('p', 'Capacidades de entrada y roles (los modelos nuevos no se agregan a las listas de roles por defecto)', 'pm-muted'));
         for (const item of ['text', 'image'])
-            check(capabilities, item === 'text' ? '文本输入' : '图片输入', `${prefix}-input-${item}`, (model.input || ['text']).includes(item), (value) => {
+            check(capabilities, item === 'text' ? 'Entrada de texto' : 'Entrada de imagen', `${prefix}-input-${item}`, (model.input || ['text']).includes(item), (value) => {
                 const entries = new Set(model.input || ['text']);
                 if (value)
                     entries.add(item);
@@ -682,7 +682,7 @@ function mountProviderManager(root, invoke, options = {}) {
                 mark(draft);
             });
         for (const item of ['orchestrator', 'executor'])
-            check(capabilities, item === 'orchestrator' ? 'Orchestrator' : 'Executor', `${prefix}-role-${item}`, (model.nativeRoles || []).includes(item), (value) => {
+            check(capabilities, item === 'orchestrator' ? 'Orquestador' : 'Ejecutor', `${prefix}-role-${item}`, (model.nativeRoles || []).includes(item), (value) => {
                 const roles = new Set(model.nativeRoles || []);
                 if (value)
                     roles.add(item);
@@ -696,7 +696,7 @@ function mountProviderManager(root, invoke, options = {}) {
         // upstream value. Presets only prefill the common names; nothing is fixed.
         const efforts = element('div', undefined, 'pm-card');
         efforts.dataset.section = `${model.recordId}-efforts`;
-        efforts.append(element('h4', '思考档位映射'), element('p', '键是选择器里的档位名，值是发给上游的 reasoning effort；值留空表示不发送该参数。', 'pm-muted'));
+        efforts.append(element('h4', 'Mapeo de niveles de razonamiento'), element('p', 'La clave es el nombre mostrado en el selector; el valor se envía al servidor como nivel de razonamiento (deja vacío para omitir el parámetro).', 'pm-muted'));
         const mapping = model.reasoningEfforts
             ? { ...model.reasoningEfforts } : {};
         const effortError = `${model.recordId}-efforts`;
@@ -720,7 +720,7 @@ function mountProviderManager(root, invoke, options = {}) {
         };
         Object.entries(mapping).forEach(([key, wire], rowIndex) => {
             const row = element('div', undefined, 'pm-effort-row');
-            const keyField = input(row, '档位名', `${prefix}-effort-key-${rowIndex}`, key, () => { });
+            const keyField = input(row, 'Nivel', `${prefix}-effort-key-${rowIndex}`, key, () => { });
             keyField.addEventListener('change', () => {
                 if (renameKey(key, keyField.value.trim())) {
                     delete draft.jsonErrors[effortError];
@@ -728,29 +728,29 @@ function mountProviderManager(root, invoke, options = {}) {
                     render();
                 }
                 else {
-                    draft.jsonErrors[effortError] = `档位名「${keyField.value.trim() || '空'}」无效或重复：只能使用小写字母、数字、- 或 _。`;
+                    draft.jsonErrors[effortError] = `El nombre de nivel "${keyField.value.trim() || 'vacío'}" no es válido o está duplicado: solo se permiten letras minúsculas, números, - o _.`;
                     render();
                 }
             });
-            const wireField = input(row, '上游值', `${prefix}-effort-wire-${rowIndex}`, wire ?? '', (value) => {
+            const wireField = input(row, 'Valor en el servidor', `${prefix}-effort-wire-${rowIndex}`, wire ?? '', (value) => {
                 mapping[key] = value.trim() === '' ? null : value;
                 applyMapping();
             });
-            wireField.placeholder = '留空＝不发送该参数';
-            row.append(button('删除', `${prefix}-remove-effort-${rowIndex}`, () => { delete mapping[key]; applyMapping(); render(); }));
+            wireField.placeholder = 'Vacío = omitir parámetro';
+            row.append(button('Eliminar', `${prefix}-remove-effort-${rowIndex}`, () => { delete mapping[key]; applyMapping(); render(); }));
             efforts.append(row);
         });
         if (draft.jsonErrors[effortError])
             notice(efforts, draft.jsonErrors[effortError], true);
         const addRow = element('div', undefined, 'pm-effort-row');
-        const newKey = input(addRow, '新档位名', `${prefix}-new-effort-key`, '', () => { });
-        newKey.placeholder = '例如 fast、deep、custom';
-        const newWire = input(addRow, '上游值', `${prefix}-new-effort-wire`, '', () => { });
-        newWire.placeholder = '留空＝不发送该参数';
-        addRow.append(button('添加映射', `add-effort-${index}`, () => {
+        const newKey = input(addRow, 'Nuevo nivel', `${prefix}-new-effort-key`, '', () => { });
+        newKey.placeholder = 'ej. fast, deep, custom';
+        const newWire = input(addRow, 'Valor en el servidor', `${prefix}-new-effort-wire`, '', () => { });
+        newWire.placeholder = 'Vacío = omitir parámetro';
+        addRow.append(button('Agregar mapeo', `add-effort-${index}`, () => {
             const key = newKey.value.trim(), wire = newWire.value.trim();
             if (!/^[a-z0-9][a-z0-9_-]{0,31}$/.test(key) || own(mapping, key)) {
-                draft.jsonErrors[effortError] = `档位名「${key || '空'}」无效或重复：只能使用小写字母、数字、- 或 _。`;
+                draft.jsonErrors[effortError] = `El nombre de nivel "${key || 'vacío'}" no es válido o está duplicado: solo se permiten letras minúsculas, números, - o _.`;
                 render();
                 return;
             }
@@ -761,7 +761,7 @@ function mountProviderManager(root, invoke, options = {}) {
         }));
         efforts.append(addRow);
         const presets = element('div', undefined, 'pm-chips');
-        presets.append(element('span', '预设：', 'pm-muted'));
+        presets.append(element('span', 'Preajustes:', 'pm-muted'));
         for (const preset of EFFORTS) {
             if (own(mapping, preset))
                 continue;
@@ -772,7 +772,7 @@ function mountProviderManager(root, invoke, options = {}) {
             }));
         }
         efforts.append(presets);
-        select(efforts, '新会话默认 effort', `${prefix}-default-effort`, model.defaultReasoningEffort || '', [{ value: '', label: '无默认值 / 无思考档位' },
+        select(efforts, 'Nivel de razonamiento predeterminado para sesiones nuevas', `${prefix}-default-effort`, model.defaultReasoningEffort || '', [{ value: '', label: 'Sin valor predeterminado / Sin razonamiento' },
             ...Object.keys(mapping).map((key) => ({ value: key, label: key }))], (value) => {
             if (value)
                 model.defaultReasoningEffort = value;
@@ -786,17 +786,17 @@ function mountProviderManager(root, invoke, options = {}) {
     }
     function credentialForm(parent, draft) {
         const saved = state?.credentials?.[draft.provider.recordId];
-        const key = input(parent, `API Key（${saved?.hasSavedApiKey ? '已保存' : '未保存'}；只写，留空保留）`, 'provider-api-key', draft.apiKey, (value) => { draft.apiKey = value; draft.removeKey = false; mark(draft); }, 'password');
-        key.placeholder = saved?.hasSavedApiKey ? '已保存；不会回显现有密钥' : '留空时使用环境变量';
-        check(parent, '删除已保存 API Key，恢复环境变量认证', 'provider-remove-key', draft.removeKey, (value) => { draft.removeKey = value; if (value)
+        const key = input(parent, `Clave de API (${saved?.hasSavedApiKey ? 'guardada' : 'no guardada'}; solo escritura, deja vacío para conservar)`, 'provider-api-key', draft.apiKey, (value) => { draft.apiKey = value; draft.removeKey = false; mark(draft); }, 'password');
+        key.placeholder = saved?.hasSavedApiKey ? 'Guardada; no se muestra la clave existente' : 'Si se deja vacío se usa la variable de entorno';
+        check(parent, 'Eliminar la clave de API guardada y usar variable de entorno', 'provider-remove-key', draft.removeKey, (value) => { draft.removeKey = value; if (value)
             draft.apiKey = ''; mark(draft); render(); });
         const details = element('details');
         details.dataset.section = `${draft.provider.recordId}-headers`;
-        details.append(element('summary', '私密请求头（独立加密保存）'), element('p', '已有值不回显。只提交改动；编辑已有请求头后留空会删除该项。', 'pm-muted'));
-        check(details, '清空全部已保存请求头', 'provider-clear-headers', draft.clearHeaders, (value) => { draft.clearHeaders = value; mark(draft); });
+        details.append(element('summary', 'Encabezados privados (cifrados por separado)'), element('p', 'Los valores existentes no se muestran. Solo se envían los cambios; si editas un encabezado existente y lo dejas vacío, se eliminará.', 'pm-muted'));
+        check(details, 'Borrar todos los encabezados guardados', 'provider-clear-headers', draft.clearHeaders, (value) => { draft.clearHeaders = value; mark(draft); });
         draft.headers.forEach((header, index) => {
             const row = element('div', undefined, 'pm-header');
-            const name = input(row, '请求头名称', `header-${index}-name`, header.name, (value) => {
+            const name = input(row, 'Nombre del encabezado', `header-${index}-name`, header.name, (value) => {
                 if (header.name)
                     delete draft.headerPatch[header.name];
                 header.name = value;
@@ -805,10 +805,10 @@ function mountProviderManager(root, invoke, options = {}) {
                 mark(draft);
             });
             name.readOnly = header.existing;
-            const value = input(row, header.existing ? '新值（已保存，留空保留至编辑）' : '请求头值', `header-${index}-value`, header.value, (text) => { header.value = text; if (header.name)
+            const value = input(row, header.existing ? 'Nuevo valor (guardado; vacío conserva hasta editar)' : 'Valor del encabezado', `header-${index}-value`, header.value, (text) => { header.value = text; if (header.name)
                 draft.headerPatch[header.name] = text; mark(draft); }, 'password');
-            value.placeholder = header.existing ? '已有值已隐藏' : '';
-            row.append(button('删除', `remove-header-${index}`, () => {
+            value.placeholder = header.existing ? 'Valor existente oculto' : '';
+            row.append(button('Eliminar', `remove-header-${index}`, () => {
                 if (header.existing)
                     draft.headerPatch[header.name] = '';
                 else
@@ -819,14 +819,14 @@ function mountProviderManager(root, invoke, options = {}) {
             }));
             details.append(row);
         });
-        details.append(button('添加私密请求头', 'add-header', () => { draft.headers.push({ name: '', value: '', existing: false }); mark(draft); render(); }));
+        details.append(button('Agregar encabezado privado', 'add-header', () => { draft.headers.push({ name: '', value: '', existing: false }); mark(draft); render(); }));
         parent.append(details);
     }
     function discovery(parent, draft) {
         const section = element('details');
         section.dataset.section = `${draft.provider.recordId}-discovery`;
-        section.append(element('summary', '从 API 获取模型目录'));
-        section.append(button('获取目录', 'discover-models', async () => {
+        section.append(element('summary', 'Obtener catálogo de modelos desde la API'));
+        section.append(button('Obtener catálogo', 'discover-models', async () => {
             try {
                 busy = true;
                 error = '';
@@ -860,24 +860,24 @@ function mountProviderManager(root, invoke, options = {}) {
         }));
         if (discoveryOwner === draft.provider.recordId) {
             section.open = true;
-            section.append(element('p', '已配置模型默认勾选；目录未返回的手工模型会保留。目录中的上下文窗口、输出上限、图像与推理能力会预填到新模型（已有字段不覆盖），思考档位不会自动猜测。应用到草稿后仍需保存此卡片。', 'pm-muted'));
+            section.append(element('p', 'Los modelos ya configurados están marcados por defecto; los modelos manuales que no aparezcan en el catálogo se conservarán. La ventana de contexto, salida máxima, imagen y razonamiento se completarán en modelos nuevos (sin sobrescribir campos existentes); los niveles de razonamiento no se adivinan. Después de aplicar al borrador, recuerda guardar esta tarjeta.', 'pm-muted'));
             const list = element('div');
             function results() {
                 list.replaceChildren();
                 for (const model of discovered.filter((item) => `${item.id} ${item.name || ''}`.toLowerCase().includes(discoverySearch.toLowerCase()))) {
                     const summary = discoverySummary(model);
-                    check(list, `${model.name || model.id} · ${model.id}${summary ? `（${summary}）` : ''}`, `discover-${model.id}`, discoverySelected.has(model.id), (value) => { if (value)
+                    check(list, `${model.name || model.id} · ${model.id}${summary ? ` (${summary})` : ''}`, `discover-${model.id}`, discoverySelected.has(model.id), (value) => { if (value)
                         discoverySelected.add(model.id);
                     else
                         discoverySelected.delete(model.id); });
                 }
                 if (!list.childElementCount)
-                    list.append(element('p', '没有匹配的模型。', 'pm-muted'));
+                    list.append(element('p', 'No hay modelos coincidentes.', 'pm-muted'));
             }
-            input(section, '搜索目录', 'discover-search', discoverySearch, (value) => { discoverySearch = value; results(); });
+            input(section, 'Buscar en el catálogo', 'discover-search', discoverySearch, (value) => { discoverySearch = value; results(); });
             results();
             section.append(list);
-            section.append(button('应用勾选到卡片草稿', 'apply-discovery', () => {
+            section.append(button('Aplicar selección al borrador de la tarjeta', 'apply-discovery', () => {
                 try {
                     const returned = new Set(discovered.map((model) => model.id));
                     draft.provider.models = draft.provider.models.filter((model) => !returned.has(model.id) || discoverySelected.has(model.id));
@@ -912,7 +912,7 @@ function mountProviderManager(root, invoke, options = {}) {
         const result = rebaseProviderEdit(rebase.base, rebase.latest, rebase.incoming, rebase.choices);
         rebase.fields = result.fields;
         if (result.fields.some((field) => !rebase.choices[field.id])) {
-            error = '请为每个冲突字段明确选择本地或服务器版本。';
+            error = 'Selecciona explícitamente la versión local o del servidor para cada campo en conflicto.';
             render();
             return;
         }
@@ -924,7 +924,7 @@ function mountProviderManager(root, invoke, options = {}) {
             active = null;
             pending = undefined;
             error = '';
-            info = '已采用删除';
+            info = 'Eliminación aplicada';
             render();
             return;
         }
@@ -941,30 +941,30 @@ function mountProviderManager(root, invoke, options = {}) {
         const rebase = draft.rebase;
         if (!rebase)
             return;
-        const prompt = notice(parent, rebase.deferred ? '冲突尚未处理；卡片和秘密草稿已保留。' :
-            '已读取最新卡片并按 UUID 合并无冲突字段。请逐项决定冲突字段；选择完成前不会写入。', true);
+        const prompt = notice(parent, rebase.deferred ? 'Conflicto pendiente; la tarjeta y el borrador de credenciales se han conservado.' :
+            'Se leyó la versión más reciente y se combinaron por UUID los campos sin conflicto. Decide cada campo en conflicto; no se escribirá nada hasta terminar.', true);
         prompt.dataset.conflictPrompt = '';
         if (rebase.deferred) {
-            prompt.append(button('继续处理冲突', 'resume-conflicts', () => { rebase.deferred = false; render(); }));
+            prompt.append(button('Continuar resolviendo conflictos', 'resume-conflicts', () => { rebase.deferred = false; render(); }));
             return;
         }
         if (!rebase.fields.length)
-            prompt.append(element('p', '最新版本已无冲突，可按最新 base 重试保存。'));
+            prompt.append(element('p', 'Ya no hay conflictos en la versión más reciente; puedes reintentar el guardado con la nueva base.'));
         rebase.fields.forEach((field, index) => {
             const row = element('section', undefined, 'pm-preview');
             row.dataset.conflictPath = field.path;
             row.append(element('h4', field.path), element('p', field.kind === 'delete/edit' ?
-                '删除与编辑冲突：必须明确决定保留（恢复）记录或采用删除。' : '只选择此冲突字段；服务器的其他修改会保留。', 'pm-muted'));
+                'Conflicto de eliminación y edición: debes decidir explícitamente conservar (restaurar) el registro o aplicar la eliminación.' : 'Selecciona solo este campo en conflicto; los demás cambios del servidor se conservarán.', 'pm-muted'));
             const values = element('details');
-            values.append(element('summary', '比较此字段'));
-            values.append(element('pre', `本地：${field.localDeleted ? '（已删除）' : cleanMessage(JSON.stringify(field.local, null, 2))}\n服务器：${field.serverDeleted ? '（已删除）' : cleanMessage(JSON.stringify(field.server, null, 2))}`));
+            values.append(element('summary', 'Comparar este campo'));
+            values.append(element('pre', `Local: ${field.localDeleted ? '(eliminado)' : cleanMessage(JSON.stringify(field.local, null, 2))}\nServidor: ${field.serverDeleted ? '(eliminado)' : cleanMessage(JSON.stringify(field.server, null, 2))}`));
             row.append(values);
-            const local = button(field.localDeleted ? '采用本地删除' : field.serverDeleted ? '恢复本地记录' : '保留本地', `conflict-local-${index}`, () => {
+            const local = button(field.localDeleted ? 'Aplicar eliminación local' : field.serverDeleted ? 'Restaurar registro local' : 'Conservar local', `conflict-local-${index}`, () => {
                 rebase.choices[field.id] = 'local';
                 rebase.fields = rebaseProviderEdit(rebase.base, rebase.latest, rebase.incoming, rebase.choices).fields;
                 render();
             });
-            const server = button(field.serverDeleted ? '采用服务器删除' : field.localDeleted ? '保留服务器记录' : '采用服务器', `conflict-server-${index}`, () => {
+            const server = button(field.serverDeleted ? 'Aceptar eliminación del servidor' : field.localDeleted ? 'Conservar registro del servidor' : 'Usar del servidor', `conflict-server-${index}`, () => {
                 rebase.choices[field.id] = 'server';
                 rebase.fields = rebaseProviderEdit(rebase.base, rebase.latest, rebase.incoming, rebase.choices).fields;
                 render();
@@ -974,23 +974,23 @@ function mountProviderManager(root, invoke, options = {}) {
             row.append(local, server);
             prompt.append(row);
         });
-        const retry = button('按选择重试保存', 'retry-conflicts', () => resolveRebase(draft), true);
+        const retry = button('Reintentar guardado con esta selección', 'retry-conflicts', () => resolveRebase(draft), true);
         retry.disabled = busy || rebase.fields.some((field) => !rebase.choices[field.id]);
-        prompt.append(retry, button('暂不处理', 'defer-conflicts', () => { rebase.deferred = true; error = ''; info = '草稿已保留'; render(); }));
+        prompt.append(retry, button('Posponer', 'defer-conflicts', () => { rebase.deferred = true; error = ''; info = 'Borrador conservado'; render(); }));
     }
     function providerForm(parent, draft) {
         const card = element('section', undefined, 'pm-card');
         card.dataset.providerRecordId = draft.provider.recordId;
-        const badge = element('p', draft.dirty ? '有未保存修改' : '已保存', 'pm-muted');
+        const badge = element('p', draft.dirty ? 'Cambios sin guardar' : 'Guardado', 'pm-muted');
         badge.dataset.draftStatus = '';
         card.append(badge);
         conflictForm(card, draft);
         if (pending !== undefined) {
-            const prompt = notice(card, '当前卡片有未保存修改。请选择保存、放弃，或留在此卡片。', true);
+            const prompt = notice(card, 'Esta tarjeta tiene cambios sin guardar. Elige guardar, descartar o permanecer aquí.', true);
             prompt.dataset.dirtyPrompt = '';
             const next = pending;
-            prompt.append(button('保存并切换', 'dirty-save', async () => { if (await save(draft))
-                finishSwitch(next); }), button('放弃并切换', 'dirty-discard', () => { drafts.delete(draft.provider.recordId); finishSwitch(next); }), button('留在此卡片', 'dirty-stay', () => { pending = undefined; render(); }));
+            prompt.append(button('Guardar y cambiar', 'dirty-save', async () => { if (await save(draft))
+                finishSwitch(next); }), button('Descartar y cambiar', 'dirty-discard', () => { drafts.delete(draft.provider.recordId); finishSwitch(next); }), button('Permanecer en esta tarjeta', 'dirty-stay', () => { pending = undefined; render(); }));
         }
         const form = element('form');
         form.noValidate = true;
@@ -998,20 +998,20 @@ function mountProviderManager(root, invoke, options = {}) {
             void save(draft); });
         const grid = element('div', undefined, 'pm-grid');
         form.append(grid);
-        input(grid, 'Provider ID', 'provider-id', draft.providerId, (value) => { draft.providerId = value; mark(draft); });
-        input(grid, '显示名称', 'provider-display-name', draft.provider.displayName, (value) => optionalText(draft, draft.provider, 'displayName', value));
-        input(grid, 'Base URL', 'provider-base-url', draft.provider.baseURL, (value) => { draft.provider.baseURL = value; mark(draft); }, 'url');
-        select(grid, 'API 协议', 'provider-api', draft.provider.api, APIS.map((api) => ({ value: api, label: api })), (value) => { draft.provider.api = value; mark(draft); });
-        input(grid, 'API Key 环境变量名称', 'provider-api-key-env', draft.provider.apiKeyEnv, (value) => optionalText(draft, draft.provider, 'apiKeyEnv', value));
-        check(form, '启用 Provider', 'provider-enabled', draft.provider.enabled !== false, (value) => { draft.provider.enabled = value; mark(draft); });
+        input(grid, 'ID del proveedor', 'provider-id', draft.providerId, (value) => { draft.providerId = value; mark(draft); });
+        input(grid, 'Nombre visible', 'provider-display-name', draft.provider.displayName, (value) => optionalText(draft, draft.provider, 'displayName', value));
+        input(grid, 'URL base', 'provider-base-url', draft.provider.baseURL, (value) => { draft.provider.baseURL = value; mark(draft); }, 'url');
+        select(grid, 'Protocolo de API', 'provider-api', draft.provider.api, APIS.map((api) => ({ value: api, label: api })), (value) => { draft.provider.api = value; mark(draft); });
+        input(grid, 'Variable de entorno de clave de API', 'provider-api-key-env', draft.provider.apiKeyEnv, (value) => optionalText(draft, draft.provider, 'apiKeyEnv', value));
+        check(form, 'Habilitar proveedor', 'provider-enabled', draft.provider.enabled !== false, (value) => { draft.provider.enabled = value; mark(draft); });
         credentialForm(form, draft);
         advanced(form, draft, draft.provider, 'provider');
         discovery(form, draft);
-        form.append(element('h3', '模型记录'));
+        form.append(element('h3', 'Registros de modelos'));
         if (!draft.provider.models.length)
-            form.append(element('p', '尚无模型。请手工添加或从目录勾选；新模型不会自动取得角色资格。', 'pm-muted'));
+            form.append(element('p', 'Aún no hay modelos. Agrégalos manualmente o selecciónalos desde el catálogo; los modelos nuevos no obtienen roles automáticamente.', 'pm-muted'));
         draft.provider.models.forEach((model, index) => modelForm(form, draft, model, index));
-        form.append(button('添加模型', 'add-model', () => {
+        form.append(button('Agregar modelo', 'add-model', () => {
             try {
                 draft.provider.models.push(newModel());
                 mark(draft);
@@ -1023,13 +1023,13 @@ function mountProviderManager(root, invoke, options = {}) {
             }
         }));
         const actions = element('div', undefined, 'pm-actions');
-        actions.append(button('保存此 Provider', 'save-provider', () => save(draft), true), button('取消此卡片修改', 'cancel-provider', () => {
+        actions.append(button('Guardar este proveedor', 'save-provider', () => save(draft), true), button('Cancelar cambios de esta tarjeta', 'cancel-provider', () => {
             drafts.delete(draft.provider.recordId);
             pending = undefined;
             if (!draft.base)
                 active = null;
             render();
-        }), button('导出此 Provider', 'export-provider', () => exportConfig(draft.provider.recordId)));
+        }), button('Exportar este proveedor', 'export-provider', () => exportConfig(draft.provider.recordId)));
         form.append(actions);
         if (draft.rebase)
             form.querySelectorAll('input,button,select,textarea')
@@ -1037,15 +1037,15 @@ function mountProviderManager(root, invoke, options = {}) {
                 control.disabled = true; });
         card.append(form);
         if (deletePending === draft.provider.recordId) {
-            const confirmation = notice(card, '删除此 Provider 将同时删除模型和已保存凭据。旧会话的后续调用需要重新选择；此卡片未保存的草稿也会放弃。', true);
-            confirmation.append(button('确认删除 Provider', 'confirm-delete-provider', async () => {
+            const confirmation = notice(card, 'Eliminar este proveedor también eliminará sus modelos y credenciales guardadas. Las llamadas posteriores en sesiones anteriores requerirán volver a elegir; el borrador sin guardar de esta tarjeta también se descartará.', true);
+            confirmation.append(button('Confirmar eliminación del proveedor', 'confirm-delete-provider', async () => {
                 if (await mutate('delete', { base: copy(draft.base) }, draft)) {
                     drafts.delete(draft.provider.recordId);
                     active = null;
                     deletePending = null;
                     render();
                 }
-            }), button('保留 Provider', 'cancel-delete-provider', () => { deletePending = null; render(); }));
+            }), button('Conservar proveedor', 'cancel-delete-provider', () => { deletePending = null; render(); }));
         }
         parent.append(card);
     }
@@ -1056,8 +1056,8 @@ function mountProviderManager(root, invoke, options = {}) {
         });
     }
     function targetOptions(allowDefault, current) {
-        const entries = [...(allowDefault ? [{ value: JSON.stringify('default'), label: 'default · 跟随全局默认' }] : []),
-            { value: JSON.stringify('origin'), label: 'origin · 保留原生调用' }];
+        const entries = [...(allowDefault ? [{ value: JSON.stringify('default'), label: 'default · Seguir objetivo global' }] : []),
+            { value: JSON.stringify('origin'), label: 'origin · Mantener llamada nativa' }];
         for (const [providerId, provider] of Object.entries(state?.config?.providers || {}))
             for (const model of provider.models) {
                 const efforts = model.reasoningEfforts ? Object.keys(model.reasoningEfforts) : [];
@@ -1070,7 +1070,7 @@ function mountProviderManager(root, invoke, options = {}) {
             }
         const selected = targetValue(current);
         if (!entries.some((entry) => entry.value === selected))
-            entries.push({ value: selected, label: '失效目标（保留原引用；请选择替代目标）' });
+            entries.push({ value: selected, label: 'Objetivo no válido (se conserva la referencia; elige un reemplazo)' });
         return entries;
     }
     function routing(parent, existing) {
@@ -1079,21 +1079,21 @@ function mountProviderManager(root, invoke, options = {}) {
             return;
         const section = existing ?? element('section', undefined, 'pm-card');
         section.replaceChildren();
-        section.append(element('h3', '内部辅助生成映射'), element('p', '选择后立即保存。default 动态跟随全局目标；映射不固定到会话镜像中。', 'pm-muted'), element('p', '子代理（子会话）中未匹配到已保存模型的原生请求默认保留原生调用；选择目标后改走该模型，主会话不受影响。', 'pm-muted'));
-        const defaultControl = select(section, '全局默认目标', 'default-target', targetValue(config.routing.defaultTarget), targetOptions(false, config.routing.defaultTarget), (value) => {
+        section.append(element('h3', 'Mapeo de generación auxiliar interna'), element('p', 'Los cambios se guardan al instante. "default" sigue dinámicamente el objetivo global; el mapeo no queda fijo en la sesión.', 'pm-muted'), element('p', 'Las solicitudes nativas de subagentes (subsesiones) que no coincidan con un modelo guardado mantienen la llamada nativa por defecto; al elegir un objetivo se redirigen a ese modelo sin afectar la sesión principal.', 'pm-muted'));
+        const defaultControl = select(section, 'Objetivo global predeterminado', 'default-target', targetValue(config.routing.defaultTarget), targetOptions(false, config.routing.defaultTarget), (value) => {
             void mutateMapping('set-default', { target: JSON.parse(value), revision: state.revision }, defaultControl);
         });
         const descendantTarget = config.routing.descendantNativeTarget ?? 'origin';
-        const descendantControl = select(section, '子代理原生请求', 'descendant-native-target', targetValue(descendantTarget), targetOptions(false, descendantTarget), (value) => {
+        const descendantControl = select(section, 'Solicitudes nativas de subagentes', 'descendant-native-target', targetValue(descendantTarget), targetOptions(false, descendantTarget), (value) => {
             void mutateMapping('set-descendant-target', { target: JSON.parse(value), revision: state.revision }, descendantControl);
         });
         for (const rule of config.routing.rules) {
             const row = element('div', undefined, 'pm-rule');
             row.append(element('span', rule.sourceModel));
-            const ruleControl = select(row, '此行目标', `rule-${rule.sourceModel}`, targetValue(rule.target), targetOptions(true, rule.target), (value) => {
+            const ruleControl = select(row, 'Objetivo de esta regla', `rule-${rule.sourceModel}`, targetValue(rule.target), targetOptions(true, rule.target), (value) => {
                 void mutateMapping('set-rule', { sourceModel: rule.sourceModel, target: JSON.parse(value), revision: state.revision }, ruleControl);
             });
-            const remove = button('删除映射', `delete-rule-${rule.sourceModel}`, () => mutateMapping('delete-rule', { sourceModel: rule.sourceModel, revision: state.revision }, remove, { structural: true }));
+            const remove = button('Eliminar mapeo', `delete-rule-${rule.sourceModel}`, () => mutateMapping('delete-rule', { sourceModel: rule.sourceModel, revision: state.revision }, remove, { structural: true }));
             row.append(remove);
             section.append(row);
         }
@@ -1130,7 +1130,7 @@ function mountProviderManager(root, invoke, options = {}) {
             if (disposed)
                 return;
             if (typeof result?.token !== 'string' || !result.preview)
-                throw new Error('主机未返回有效预览；尚未执行任何导入或迁移。');
+                throw new Error('El host no devolvió una vista previa válida; no se ha ejecutado ninguna importación ni migración.');
             const value = copy(result.preview), config = value.config ? copy(value.config) : undefined;
             preview = { kind, token: result.token, value, config,
                 ids: Object.fromEntries(Object.entries(config?.providers || {}).map(([id, provider]) => [provider.recordId, id])) };
@@ -1148,7 +1148,7 @@ function mountProviderManager(root, invoke, options = {}) {
         try {
             const result = await call('export', providerRecordId ? { providerRecordId } : {});
             if (typeof result?.yaml !== 'string')
-                throw new Error('主机未返回 YAML 导出。');
+                throw new Error('El host no devolvió la exportación YAML.');
             exportYaml = result.yaml;
             error = '';
         }
@@ -1163,8 +1163,8 @@ function mountProviderManager(root, invoke, options = {}) {
             return;
         const current = preview, section = element('section', undefined, 'pm-preview');
         section.dataset.preview = current.kind;
-        section.append(element('h3', current.kind === 'migration' ? '旧配置迁移预览' : '配置导入预览'));
-        notice(section, '此预览尚未应用。请检查分组、模型和警告；只有点击下方确认按钮后才写入。', true);
+        section.append(element('h3', current.kind === 'migration' ? 'Vista previa de migración de configuración anterior' : 'Vista previa de importación de configuración'));
+        notice(section, 'Esta vista previa aún no se ha aplicado. Revisa los grupos, modelos y advertencias; solo se guardará cuando hagas clic en el botón de confirmación.', true);
         if (Array.isArray(current.value.warnings) && current.value.warnings.length) {
             const warnings = element('ul');
             current.value.warnings.forEach((warning) => warnings.append(element('li', typeof warning === 'string' ? warning : warning.message || safeSummary(warning))));
@@ -1176,20 +1176,20 @@ function mountProviderManager(root, invoke, options = {}) {
         if (current.config)
             for (const [id, provider] of Object.entries(current.config.providers)) {
                 const group = element('section', undefined, 'pm-model');
-                group.append(element('h4', `${provider.displayName || id} · ${provider.models.length} 个模型`));
-                const idInput = input(group, 'Provider ID', `preview-provider-${provider.recordId}-id`, current.ids[provider.recordId], (value) => { current.ids[provider.recordId] = value; });
+                group.append(element('h4', `${provider.displayName || id} · ${provider.models.length} modelos`));
+                const idInput = input(group, 'ID del proveedor', `preview-provider-${provider.recordId}-id`, current.ids[provider.recordId], (value) => { current.ids[provider.recordId] = value; });
                 idInput.readOnly = current.kind === 'import';
                 if (current.kind === 'migration')
-                    input(group, 'Provider 显示名称', `preview-provider-${provider.recordId}-name`, provider.displayName, (value) => { if (value)
+                    input(group, 'Nombre visible del proveedor', `preview-provider-${provider.recordId}-name`, provider.displayName, (value) => { if (value)
                         provider.displayName = value;
                     else
                         delete provider.displayName; });
                 else
-                    group.append(element('p', '导入预览由主机 token 固定；调整后请重新生成预览。', 'pm-muted'));
+                    group.append(element('p', 'La vista previa de importación está fijada por el token del host; si haces ajustes, vuelve a generarla.', 'pm-muted'));
                 for (const model of provider.models) {
                     group.append(element('p', `${model.name || model.id} · ${model.id} · ${model.recordId}`));
                     if (current.kind === 'migration')
-                        select(group, '模型所属 Provider', `preview-model-${model.recordId}-provider`, provider.recordId, Object.entries(current.config.providers).map(([providerId, item]) => ({ value: item.recordId, label: item.displayName || providerId })), (value) => {
+                        select(group, 'Proveedor del modelo', `preview-model-${model.recordId}-provider`, provider.recordId, Object.entries(current.config.providers).map(([providerId, item]) => ({ value: item.recordId, label: item.displayName || providerId })), (value) => {
                             const destination = Object.values(current.config.providers).find((item) => item.recordId === value);
                             if (destination && destination !== provider) {
                                 provider.models = provider.models.filter((item) => item.recordId !== model.recordId);
@@ -1200,7 +1200,7 @@ function mountProviderManager(root, invoke, options = {}) {
                 }
                 section.append(group);
             }
-        section.append(button(current.kind === 'migration' ? '确认迁移并保存' : '确认导入并保存', 'confirm-preview', async () => {
+        section.append(button(current.kind === 'migration' ? 'Confirmar migración y guardar' : 'Confirmar importación y guardar', 'confirm-preview', async () => {
             let config;
             if (current.kind === 'migration' && current.config) {
                 config = copy(current.config);
@@ -1208,7 +1208,7 @@ function mountProviderManager(root, invoke, options = {}) {
                 for (const provider of Object.values(config.providers)) {
                     const id = current.ids[provider.recordId];
                     if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id) || ['__proto__', 'constructor', 'prototype'].includes(id) || own(providers, id)) {
-                        error = '迁移预览中的 Provider ID 无效或重复。';
+                        error = 'El ID del proveedor en la vista previa de migración no es válido o está duplicado.';
                         render();
                         return;
                     }
@@ -1223,16 +1223,16 @@ function mountProviderManager(root, invoke, options = {}) {
                 importYaml = '';
                 render();
             }
-        }, true), button('取消此预览', 'cancel-preview', () => { preview = undefined; render(); }));
+        }, true), button('Cancelar vista previa', 'cancel-preview', () => { preview = undefined; render(); }));
         parent.append(section);
     }
     function transfer(parent) {
         const section = element('details');
         section.dataset.section = 'transfer';
-        section.append(element('summary', '导入与导出 YAML（不包含已保存密钥）'));
-        section.append(button('导出全部配置', 'export-all', () => exportConfig()));
+        section.append(element('summary', 'Importar y exportar YAML (no incluye claves guardadas)'));
+        section.append(button('Exportar toda la configuración', 'export-all', () => exportConfig()));
         const label = element('label', undefined, 'pm-field');
-        label.append(element('span', '待导入 YAML'));
+        label.append(element('span', 'YAML por importar'));
         const area = element('textarea');
         area.name = 'import-yaml';
         area.dataset.field = 'import-yaml';
@@ -1240,14 +1240,14 @@ function mountProviderManager(root, invoke, options = {}) {
         area.addEventListener('input', () => { importYaml = area.value; });
         label.append(area);
         section.append(label);
-        select(section, '导入模式', 'import-mode', importMode, [{ value: 'merge', label: '合并（按记录 UUID）' },
-            { value: 'replace', label: '替换（先在预览中检查删除项）' }], (value) => { importMode = value; });
-        select(section, '导入范围', 'import-scope', importScope, [{ value: '', label: '完整配置' },
+        select(section, 'Modo de importación', 'import-mode', importMode, [{ value: 'merge', label: 'Combinar (por UUID de registro)' },
+            { value: 'replace', label: 'Reemplazar (revisa los elementos eliminados en la vista previa)' }], (value) => { importMode = value; });
+        select(section, 'Alcance de importación', 'import-scope', importScope, [{ value: '', label: 'Configuración completa' },
             ...Object.entries(state?.config?.providers || {}).map(([id, provider]) => ({ value: provider.recordId, label: provider.displayName || id }))], (value) => { importScope = value; });
-        section.append(button('生成导入预览', 'preview-import', () => makePreview('import')));
+        section.append(button('Generar vista previa de importación', 'preview-import', () => makePreview('import')));
         if (exportYaml !== undefined) {
             const outputLabel = element('label', undefined, 'pm-field');
-            outputLabel.append(element('span', '导出 YAML（可复制）'));
+            outputLabel.append(element('span', 'YAML exportado (copiable)'));
             const output = element('textarea');
             output.readOnly = true;
             output.value = exportYaml;
@@ -1322,11 +1322,11 @@ function mountProviderManager(root, invoke, options = {}) {
         const style = element('style');
         style.textContent = STYLE;
         container.append(style);
-        container.append(element('h2', 'Provider 与模型管理'));
+        container.append(element('h2', 'Administración de proveedores y modelos'));
         const toolbar = element('div', undefined, 'pm-toolbar');
-        toolbar.append(button('重新载入', 'reload', () => reload()), button('刷新原生模型目录', 'refresh', async () => {
+        toolbar.append(button('Recargar', 'reload', () => reload()), button('Actualizar catálogo nativo de modelos', 'refresh', async () => {
             if (await mutate('refresh', {}))
-                info = '已保存。模型选择器会在下一次目录刷新时显示改动。';
+                info = 'Guardado. El selector de modelos mostrará los cambios en la próxima actualización del catálogo.';
         }));
         container.append(toolbar);
         const feedback = element('div');
@@ -1335,33 +1335,33 @@ function mountProviderManager(root, invoke, options = {}) {
         container.append(feedback);
         updateFeedback();
         if (!state) {
-            container.append(element('p', error ? '配置尚未载入。' : '正在载入配置…'));
+            container.append(element('p', error ? 'La configuración aún no se ha cargado.' : 'Cargando configuración…'));
             return;
         }
         if (state.error)
             notice(container, state.error, true);
         if (state.status === 'stale')
-            notice(container, '当前显示上一版有效配置；请先修复主机报告的配置错误。', true);
+            notice(container, 'Mostrando la última configuración válida; corrige primero el error reportado por el host.', true);
         if (state.refresh) {
             const details = element('details');
-            details.append(element('summary', '目录刷新状态'), element('pre', safeSummary(state.refresh)));
+            details.append(element('summary', 'Estado de actualización del catálogo'), element('pre', safeSummary(state.refresh)));
             container.append(details);
         }
         if (state.diagnostics?.length) {
             const details = element('details');
-            details.append(element('summary', `配置诊断（${state.diagnostics.length}）`));
-            state.diagnostics.forEach((item) => details.append(element('p', `${item.path ? `${item.path}: ` : ''}${item.message || item.code || '目标不可用'}`)));
+            details.append(element('summary', `Diagnóstico de configuración (${state.diagnostics.length})`));
+            state.diagnostics.forEach((item) => details.append(element('p', `${item.path ? `${item.path}: ` : ''}${item.message || item.code || 'Objetivo no disponible'}`)));
             container.append(details);
         }
         if (state.mode === 'legacy') {
-            notice(container, '当前仍使用旧配置。先生成迁移预览并检查警告；确认前不会自动迁移。', true);
-            container.append(button('生成旧配置迁移预览', 'preview-migration', () => makePreview('migration')));
+            notice(container, 'Todavía estás usando la configuración anterior. Primero genera una vista previa de migración y revisa las advertencias; no se migrará automáticamente antes de confirmar.', true);
+            container.append(button('Generar vista previa de migración', 'preview-migration', () => makePreview('migration')));
             previewPanel(container);
             return;
         }
         if (state.canInitialize && state.status === 'missing') {
-            notice(container, '尚未创建 provider 配置文件。初始化会创建一份空配置；不会导入旧配置。');
-            container.append(button('初始化 Provider 配置', 'initialize', () => mutate('initialize', {}), true));
+            notice(container, 'Aún no se ha creado el archivo de configuración de proveedores. Al inicializar se creará una configuración vacía sin importar datos anteriores.');
+            container.append(button('Inicializar configuración de proveedores', 'initialize', () => mutate('initialize', {}), true));
             return;
         }
         const list = element('div', undefined, 'pm-provider-list');
@@ -1375,9 +1375,9 @@ function mountProviderManager(root, invoke, options = {}) {
             item.dataset.providerRecordId = id;
             item.dataset.expanded = String(expanded);
             const row = element('div', undefined, 'pm-provider-row'), summary = element('div');
-            summary.append(element('h3', `${entry.provider.displayName || entry.providerId}${draft?.dirty ? ' · 未保存' : ''}`, 'pm-provider-name'), element('p', `${entry.providerId} · ${entry.provider.api} · ${entry.provider.models.length} 个模型 · ${entry.provider.baseURL || '未设置 Base URL'}`, 'pm-provider-meta'));
+            summary.append(element('h3', `${entry.provider.displayName || entry.providerId}${draft?.dirty ? ' · Sin guardar' : ''}`, 'pm-provider-name'), element('p', `${entry.providerId} · ${entry.provider.api} · ${entry.provider.models.length} modelos · ${entry.provider.baseURL || 'URL base no definida'}`, 'pm-provider-meta'));
             const actions = element('div', undefined, 'pm-provider-actions');
-            actions.append(button(expanded ? '收起' : '编辑', `edit-provider-${id}`, () => switchTo(expanded ? null : id)), button('删除', `delete-provider-${id}`, () => { deletePending = id; if (!expanded)
+            actions.append(button(expanded ? 'Contraer' : 'Editar', `edit-provider-${id}`, () => switchTo(expanded ? null : id)), button('Eliminar', `delete-provider-${id}`, () => { deletePending = id; if (!expanded)
                 switchTo(id); render(); }));
             row.append(summary, actions);
             item.append(row);
@@ -1390,7 +1390,7 @@ function mountProviderManager(root, invoke, options = {}) {
             list.append(item);
         }
         const add = element('div', undefined, 'pm-add-row');
-        add.append(button('添加 Provider', 'add-provider', addProvider));
+        add.append(button('Agregar proveedor', 'add-provider', addProvider));
         list.append(add);
         container.append(list);
         routing(container);

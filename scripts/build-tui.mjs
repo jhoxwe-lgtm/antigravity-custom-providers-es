@@ -88,7 +88,7 @@ function resolveTargetKey(raw) {
   const stripped = cleaned.replace(/^bun-/, '');
   if (TARGETS[stripped]) return stripped;
   throw new Error(
-    `Unknown target "${raw}". Valid targets: ${Object.keys(TARGETS).join(', ')} (or with bun- prefix)`,
+    `Objetivo desconocido "${raw}". Objetivos válidos: ${Object.keys(TARGETS).join(', ')} (o con prefijo bun-)`,
   );
 }
 
@@ -120,7 +120,7 @@ export function parseBuildArgs(argv) {
     } else if (arg === '--out-dir' && argv[i + 1]) {
       options.outDir = path.resolve(argv[++i]);
     } else {
-      throw new Error(`Unknown argument: ${arg}`);
+      throw new Error(`Argumento desconocido: ${arg}`);
     }
   }
   if (options.all) {
@@ -142,11 +142,11 @@ export function buildPayloadArchive(projectRoot = PROJECT) {
   for (const rel of REQUIRED_BUILD_FILES) {
     const full = path.join(distDir, rel);
     if (!fs.existsSync(full)) {
-      throw new Error(`BUILD_MISSING: Missing ${full}. Run "npm run build" first.`);
+      throw new Error(`BUILD_MISSING: Falta ${full}. Ejecuta primero "npm run build".`);
     }
     const stat = fs.lstatSync(full);
     if (stat.isSymbolicLink() || !stat.isFile() || stat.size === 0) {
-      throw new Error(`UNSAFE_BUILD: Invalid compiled file ${full}.`);
+      throw new Error(`UNSAFE_BUILD: Archivo compilado no válido: ${full}.`);
     }
     const bytes = fs.readFileSync(full);
     distEntries[rel] = bytes.toString('base64');
@@ -181,44 +181,44 @@ export function buildPayloadArchive(projectRoot = PROJECT) {
 
 export function renderRunReadme(spec, version) {
   const launchCmd = spec.isWindows
-    ? `双击运行 ${spec.binaryName}，或在 Windows Terminal / PowerShell 中执行 .\\${spec.binaryName}`
-    : `在终端执行：chmod +x ./${spec.binaryName} && ./${spec.binaryName}`;
+    ? `Haz doble clic en ${spec.binaryName} o ejecútalo en Windows Terminal / PowerShell con .\\${spec.binaryName}`
+    : `En la terminal ejecuta: chmod +x ./${spec.binaryName} && ./${spec.binaryName}`;
 
   const extraNote = spec.dir.startsWith('darwin-')
     ? [
-        '- macOS 首次运行如遇 Gatekeeper 提示，可执行：xattr -dr com.apple.quarantine ./antigravity-add-model',
-        '- macOS 安装时推荐使用“克隆到独立 .app 并本地 Ad-hoc 重签名”模式，原版 /Applications/Antigravity.app 不会被修改。',
+        '- Si macOS muestra un aviso de Gatekeeper en la primera ejecución, corre: xattr -dr com.apple.quarantine ./antigravity-add-model',
+        '- Al instalar en macOS, se recomienda el modo "Clonar en un .app independiente y volver a firmar (ad-hoc)" para no modificar /Applications/Antigravity.app.',
       ]
     : spec.isWindows
       ? [
-          '- 若部分 Windows 版本原生模型选择器未显示自定义模型，可在安装向导中勾选修补 language_server.exe（需占用本地 50999 端口）。',
-          '- 本程序未进行商业代码签名，Windows SmartScreen 可能会提示未知发布者，选择“仍要运行”即可。',
+          '- Si en algunas versiones de Windows el selector nativo no muestra los modelos personalizados, marca la opción para parchear language_server.exe en el asistente (usa el puerto local 50999).',
+          '- Este binario no cuenta con firma comercial de código; si Windows SmartScreen muestra un editor desconocido, elige "Ejecutar de todas formas".',
         ]
       : [
-          '- 若 Antigravity 安装在 /opt 或 /usr/lib 等系统目录，执行安装/卸载时请使用具备写权限的账户。',
+          '- Si Antigravity está instalado en /opt o /usr/lib, ejecuta la instalación o desinstalación con un usuario que tenga permisos de escritura.',
         ];
 
   return [
-    `Antigravity Custom Model Enabler — 跨平台安装与数据管理工具 (v${version})`,
-    `目标平台：${spec.platformLabel}`,
+    `Antigravity Custom Providers — Instalador y gestor de datos multiplataforma (v${version})`,
+    `Plataforma objetivo: ${spec.platformLabel}`,
     '',
-    '=== 快速启动 ===',
+    '=== Inicio rápido ===',
     `- ${launchCmd}`,
-    '- 进入交互式 TUI 后，支持鼠标直接点击选项卡、按钮、复选框与输入框，也支持方向键 / Tab / Enter / 1-5 / Q 操作。',
-    '- 安装或卸载前请先完全关闭 Antigravity 客户端（本工具不会强制结束进程）。',
+    '- En la interfaz TUI interactiva puedes usar el mouse para hacer clic en pestañas, botones, casillas y campos, o el teclado (flechas / Tab / Enter / 1-5 / Q).',
+    '- Cierra completamente Antigravity antes de instalar o desinstalar (esta herramienta no finaliza procesos a la fuerza).',
     '',
-    '=== 主要功能 ===',
-    '1. 目录检测：自动识别本机 Antigravity 安装目录；如未识别可手动输入或拖入文件夹（界面内置目录文件特征说明）。',
-    '2. 安装 / 更新：安全预检（不改文件）→ 事务性安装 → 自动保留原版 SHA-256 备份（异常自动回滚）。',
-    '3. 卸载 / 还原：一键还原至官方原版（或安全移除 macOS 克隆副本），保留 ~/.gemini/antigravity 用户配置与凭据。',
-    '4. 数据导入导出：支持 providers.yaml 导出/导入（按 UUID 合并或覆盖，绝不含密钥）、完整可迁移数据包（.json）及本机备份恢复。',
-    '5. 环境诊断：只读检查安装状态、配置文件与本地代理健康状态，支持导出脱敏 JSON 诊断报告。',
+    '=== Funciones principales ===',
+    '1. Detectar directorio: reconoce automáticamente tu instalación de Antigravity o te guía para ingresar/arrastrar la carpeta manualmente.',
+    '2. Instalar / Actualizar: verificación previa segura (sin modificar archivos) -> instalación transaccional -> respaldo SHA-256 original (reversión automática ante errores).',
+    '3. Desinstalar / Restaurar: restaura la versión oficial original (o elimina la copia clonada de macOS) conservando tus datos y credenciales en ~/.gemini/antigravity.',
+    '4. Importar / Exportar datos: exporta e importa providers.yaml (combinar por UUID o reemplazar, siempre sin claves), paquetes portables (.json) y respaldos locales.',
+    '5. Diagnóstico: revisión de solo lectura del estado de instalación, configuración y proxy local, con opción de exportar un informe JSON sin datos sensibles.',
     '',
-    '=== 平台说明 ===',
+    '=== Notas de la plataforma ===',
     ...extraNote,
     '',
-    '=== 命令行模式（可选） ===',
-    `运行 ${spec.isWindows ? `.\\${spec.binaryName}` : `./${spec.binaryName}`} --help 查看全部非交互式参数。`,
+    '=== Modo línea de comandos (opcional) ===',
+    `Ejecuta ${spec.isWindows ? `.\\${spec.binaryName}` : `./${spec.binaryName}`} --help para ver todos los parámetros no interactivos.`,
     '',
   ].join('\n');
 }
@@ -255,11 +255,11 @@ export function buildTuiBinaries(options = {}) {
     }).trim();
     console.log(`Using Bun v${version}`);
   } catch {
-    throw new Error('Bun is required to build standalone TUI binaries. Install Bun from https://bun.sh');
+    throw new Error('Se requiere Bun para compilar los binarios independientes de la TUI. Instala Bun desde https://bun.sh');
   }
 
   if (!parsed.skipDistBuild) {
-    console.log('Ensuring addon TypeScript build (dist/) is up to date...');
+    console.log('Verificando que la compilación TypeScript del complemento (dist/) esté actualizada...');
     const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
     execFileSync(npmCmd, ['run', 'build'], {
       cwd: PROJECT,
@@ -268,10 +268,10 @@ export function buildTuiBinaries(options = {}) {
     });
   }
 
-  console.log('Packing verified addon dist/ and yaml runtime payload...');
+  console.log('Empaquetando dist/ verificado y runtime yaml...');
   const archive = buildPayloadArchive(PROJECT);
   console.log(
-    `Embedded payload ready: v${archive.addonVersion}, ${archive.fileCount} files, ${(archive.gzipBase64.length / 1024).toFixed(1)} KiB compressed`,
+    `Paquete integrado listo: v${archive.addonVersion}, ${archive.fileCount} archivos, ${(archive.gzipBase64.length / 1024).toFixed(1)} KiB comprimidos`,
   );
 
   fs.rmSync(STAGING_DIR, { recursive: true, force: true });
@@ -326,14 +326,14 @@ export function buildTuiBinaries(options = {}) {
       ];
       if (spec.isWindows) {
         args.push(
-          '--windows-title=Antigravity Custom Model Installer',
+          '--windows-title=Instalador de Antigravity Custom Providers',
           `--windows-version=${windowsNumericVersion(archive.addonVersion)}`,
-          '--windows-description=Cross-platform TUI installer and data manager for Antigravity Custom Models',
+          '--windows-description=Instalador TUI y gestor de datos multiplataforma para Antigravity Custom Providers',
         );
       }
       args.push(entryPath);
 
-      console.log(`\nCompiling ${targetKey} -> ${outFile}`);
+      console.log(`\nCompilando ${targetKey} -> ${outFile}`);
       runBun(args, PROJECT);
 
       const readmePath = path.join(targetDir, 'RUN-README.txt');
@@ -348,7 +348,7 @@ export function buildTuiBinaries(options = {}) {
         readmePath,
         size: stat.size,
       });
-      console.log(`Built ${spec.dir}/${spec.binaryName} (${(stat.size / (1024 * 1024)).toFixed(2)} MiB)`);
+      console.log(`Compilado ${spec.dir}/${spec.binaryName} (${(stat.size / (1024 * 1024)).toFixed(2)} MiB)`);
     }
 
     return builtFiles;
@@ -369,11 +369,11 @@ if (
     if (options.help) {
       console.log(
         [
-          'Usage: node scripts/build-tui.mjs [--all] [--target LIST] [--out-dir DIR] [--skip-dist-build]',
-          `Targets: ${Object.keys(TARGETS).join(', ')} (also accepts bun-* prefix)`,
-          'Examples:',
-          '  npm run build:tui                            # Build for current OS',
-          '  npm run build:tui:all                        # Cross-compile all 7 OS/arch targets',
+          'Uso: node scripts/build-tui.mjs [--all] [--target LISTA] [--out-dir DIR] [--skip-dist-build]',
+          `Plataformas objetivo: ${Object.keys(TARGETS).join(', ')} (también acepta el prefijo bun-*)`,
+          'Ejemplos:',
+          '  npm run build:tui                            # Compilar para el sistema operativo actual',
+          '  npm run build:tui:all                        # Compilación cruzada para las 7 plataformas',
           '  node scripts/build-tui.mjs --target=bun-linux-x64',
         ].join('\n'),
       );

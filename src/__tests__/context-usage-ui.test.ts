@@ -50,9 +50,9 @@ describe('reactive context ring', () => {
     await vi.waitFor(() => expect(f.requests).toHaveLength(1));
     f.requests[0].resolve({ conversationId: idA, source: 'estimated', currentTokens: 1234, maxTokens: 85000, limitSource: 'configured' });
     await settle();
-    expect(f.ring().title).toContain('Visible transcript estimate: ~1,234 tokens');
-    expect(f.ring().title).toContain('85,000 context limit (configured)');
-    expect(f.ring().title).toContain('actual usage can be higher');
+    expect(f.ring().title).toContain('Estimación de transcripción visible: ~1,234 tokens');
+    expect(f.ring().title).toContain('límite de contexto de 85,000 (configurado)');
+    expect(f.ring().title).toContain('el uso real puede ser mayor');
     expect(f.ring().textContent).toBe('~');
   });
 
@@ -94,7 +94,7 @@ describe('reactive context ring', () => {
     await settle();
     expect(f.requests).toHaveLength(1);
     expect(f.requests[0].payload.conversationId).toBeUndefined();
-    expect(f.ring().title).toContain('could not be identified');
+    expect(f.ring().title).toContain('No se pudo identificar');
     f.requests[0].resolve({ conversationId: '', source: 'unavailable' });
     await settle();
     // The focus refresh was queued behind the initial request.
