@@ -106,44 +106,44 @@ export function normalizeUserPath(
 export function getDirectoryGuide(platform: PlatformKind = normalizePlatform()): DirectoryGuideSection {
   if (platform === 'win32') {
     return {
-      title: 'Windows 版 Antigravity 目录结构说明',
+      title: 'Estructura de directorios de Antigravity para Windows',
       defaultPaths: [
         '%LOCALAPPDATA%\\Programs\\antigravity',
         '%LOCALAPPDATA%\\Programs\\antigravity\\resources',
       ],
       expectedFiles: [
-        '根目录应包含：Antigravity.exe 以及 resources\\ 子文件夹',
-        'resources\\ 目录内必须包含：app.asar（核心应用包，内含 package.json、dist/main.js、dist/preload.js）',
-        'resources\\ 目录内通常还包含：app.asar.unpacked\\（原生组件）和 bin\\language_server.exe（语言服务器）',
+        'La carpeta raíz debe incluir: Antigravity.exe y la subcarpeta resources\\',
+        'resources\\ debe contener: app.asar (paquete principal con package.json, dist/main.js y dist/preload.js)',
+        'resources\\ suele incluir también: app.asar.unpacked\\ (componentes nativos) y bin\\language_server.exe (servidor de lenguaje)',
       ],
       notes: [
-        '可直接输入安装根目录、resources 目录，甚至 app.asar 文件路径（支持拖拽文件夹到终端粘贴）。',
-        '如果目录中出现的是 resources\\app\\out\\ 而没有 app.asar，说明这是 VS Code 架构的 Antigravity IDE，不适用独立桌面版补丁。',
+        'Puedes escribir la carpeta raíz de instalación, la carpeta resources o incluso la ruta de app.asar (también puedes arrastrar la carpeta a la terminal).',
+        'Si la carpeta contiene resources\\app\\out\\ sin app.asar, corresponde a Antigravity IDE (basado en VS Code) y no admite el parche de escritorio independiente.',
       ],
     };
   }
   if (platform === 'darwin') {
     return {
-      title: 'macOS 版 Antigravity 目录结构说明',
+      title: 'Estructura de directorios de Antigravity para macOS',
       defaultPaths: [
         '/Applications/Antigravity.app',
         '~/Applications/Antigravity.app',
         '/Applications/Antigravity.app/Contents/Resources',
       ],
       expectedFiles: [
-        '应用包根目录（.app）应包含：Contents/Info.plist、Contents/MacOS/、Contents/Resources/',
-        'Contents/Resources/ 目录内必须包含：app.asar（核心应用包，内含 package.json、dist/main.js、dist/preload.js）',
-        'Contents/Resources/ 目录内通常还包含：app.asar.unpacked/（原生组件）',
+        'La raíz del paquete .app debe incluir: Contents/Info.plist, Contents/MacOS/ y Contents/Resources/',
+        'Contents/Resources/ debe contener: app.asar (paquete principal con package.json, dist/main.js y dist/preload.js)',
+        'Contents/Resources/ suele incluir también: app.asar.unpacked/ (componentes nativos)',
       ],
       notes: [
-        '可直接输入 Antigravity.app 或 Contents/Resources 路径（支持将 .app 拖入终端窗口）。',
-        '推荐使用「克隆并本地重签名」模式，原版 /Applications/Antigravity.app 不会被修改，避免破坏官方代码签名。',
-        '如果目录内为 Contents/Resources/app/out/ 而没有 app.asar，说明这是 Antigravity IDE，不适用独立桌面版补丁。',
+        'Puedes ingresar la ruta de Antigravity.app o de Contents/Resources (también puedes arrastrar la app a la terminal).',
+        'Se recomienda el modo "Clonar y volver a firmar localmente" para no modificar /Applications/Antigravity.app ni dañar su firma oficial.',
+        'Si contiene Contents/Resources/app/out/ sin app.asar, corresponde a Antigravity IDE y no admite el parche de escritorio independiente.',
       ],
     };
   }
   return {
-    title: 'Linux 版 Antigravity 目录结构说明',
+    title: 'Estructura de directorios de Antigravity para Linux',
     defaultPaths: [
       '~/.local/share/Programs/antigravity',
       '/opt/antigravity',
@@ -151,14 +151,14 @@ export function getDirectoryGuide(platform: PlatformKind = normalizePlatform()):
       '/usr/local/lib/antigravity',
     ],
     expectedFiles: [
-      '根目录应包含：antigravity 可执行文件以及 resources/ 子文件夹',
-      'resources/ 目录内必须包含：app.asar（核心应用包，内含 package.json、dist/main.js、dist/preload.js）',
-      'resources/ 目录内通常还包含：app.asar.unpacked/（原生组件）',
+      'La carpeta raíz debe incluir: el ejecutable antigravity y la subcarpeta resources/',
+      'resources/ debe contener: app.asar (paquete principal con package.json, dist/main.js y dist/preload.js)',
+      'resources/ suele incluir también: app.asar.unpacked/ (componentes nativos)',
     ],
     notes: [
-      '可直接输入安装根目录、resources 目录，或 app.asar 文件路径。',
-      '若目录需要 root 权限写入（如 /opt 或 /usr/lib），请以合适权限运行本工具。',
-      '如果目录内为 resources/app/out/ 而没有 app.asar，说明这是 Antigravity IDE，不适用独立桌面版补丁。',
+      'Puedes ingresar la carpeta raíz, la carpeta resources o la ruta del archivo app.asar.',
+      'Si la carpeta requiere permisos de escritura de administrador (como /opt o /usr/lib), ejecuta esta herramienta con los permisos adecuados.',
+      'Si contiene resources/app/out/ sin app.asar, corresponde a Antigravity IDE y no admite el parche de escritorio independiente.',
     ],
   };
 }
@@ -286,11 +286,11 @@ function tryReadDeployState(
 function summarizeDirEntries(dir: string): string {
   try {
     const names = fs.readdirSync(dir).sort();
-    if (names.length === 0) return '（该目录为空）';
+    if (names.length === 0) return '(carpeta vacía)';
     const preview = names.slice(0, 8).join(', ');
-    return names.length > 8 ? `${preview} 等共 ${names.length} 项` : preview;
+    return names.length > 8 ? `${preview} y ${names.length - 8} más` : preview;
   } catch {
-    return '（无法读取目录内容）';
+    return '(no se pudo leer el contenido del directorio)';
   }
 }
 
@@ -323,7 +323,7 @@ export function inspectInstallationPath(
       binaryMode: 'n/a',
       backupPath: null,
       source,
-      error: '路径不能为空，请输入 Antigravity 安装目录或 resources 目录。',
+      error: 'La ruta no puede estar vacía. Ingresa el directorio de instalación de Antigravity o su carpeta resources.',
     };
   }
 
@@ -339,8 +339,8 @@ export function inspectInstallationPath(
       binaryMode: 'n/a',
       backupPath: null,
       source,
-      error: `路径不存在：${resolvedInput}`,
-      hint: '请检查路径拼写是否正确，或直接将 Antigravity 文件夹拖入终端窗口。',
+      error: `La ruta no existe: ${resolvedInput}`,
+      hint: 'Verifica que la ruta esté escrita correctamente o arrastra la carpeta de Antigravity directamente a la terminal.',
     };
   }
 
@@ -359,7 +359,7 @@ export function inspectInstallationPath(
       binaryMode: 'n/a',
       backupPath: null,
       source,
-      error: `输入的不是文件夹也不是 app.asar 文件：${resolvedInput}`,
+      error: `La entrada no es una carpeta ni un archivo app.asar: ${resolvedInput}`,
     };
   }
 
@@ -396,8 +396,8 @@ export function inspectInstallationPath(
       binaryMode: 'n/a',
       backupPath: null,
       source,
-      error: `未在此目录中找到 app.asar（当前目录内容：${entries}）。`,
-      hint: '正确的独立桌面版目录应包含 resources/app.asar（macOS 为 Contents/Resources/app.asar）。',
+      error: `No se encontró app.asar en este directorio (contenido actual: ${entries}).`,
+      hint: 'Una instalación de escritorio independiente válida contiene resources/app.asar (en macOS: Contents/Resources/app.asar).',
     };
   }
 
@@ -414,7 +414,7 @@ export function inspectInstallationPath(
       binaryMode: 'n/a',
       backupPath: null,
       source,
-      error: `出于安全原因拒绝操作符号链接文件：${archiveRawPath}`,
+      error: `Por seguridad, se rechaza operar sobre enlaces simbólicos: ${archiveRawPath}`,
     };
   }
 
@@ -436,8 +436,8 @@ export function inspectInstallationPath(
       binaryMode: 'n/a',
       backupPath: null,
       source,
-      error: '检测到 VS Code 架构的 Antigravity IDE（包含 resources/app/out），本独立桌面版补丁不适用于 IDE。',
-      hint: '如需在独立桌面版中使用，请选择包含 resources/app.asar 的 Antigravity 目录；IDE 请使用仓库中的 ide:* 适配命令。',
+      error: 'Se detectó Antigravity IDE (basado en VS Code, con resources/app/out). Este parche es solo para la versión de escritorio independiente.',
+      hint: 'Para la versión de escritorio, selecciona la carpeta que contiene resources/app.asar. Para el IDE, usa los comandos ide:* del repositorio.',
     };
   }
 
@@ -453,7 +453,7 @@ export function inspectInstallationPath(
       binaryMode: 'n/a',
       backupPath: null,
       source,
-      error: `安装路径包含符号链接，已拒绝：${symlinkInArchive}`,
+      error: `La ruta de instalación contiene un enlace simbólico y fue rechazada: ${symlinkInArchive}`,
     };
   }
 
@@ -477,7 +477,7 @@ export function inspectInstallationPath(
         binaryMode: 'n/a',
         backupPath: null,
         source,
-        error: '检测到 VS Code 架构的 Antigravity IDE，本补丁仅支持独立桌面版。',
+        error: 'Se detectó Antigravity IDE (basado en VS Code); este parche solo admite la versión de escritorio independiente.',
       };
     }
     if (main !== 'dist/main.js' || !entries.includes('dist/preload.js')) {
@@ -491,7 +491,7 @@ export function inspectInstallationPath(
         binaryMode: 'n/a',
         backupPath: null,
         source,
-        error: `app.asar 结构不符合独立桌面版要求（期望 main=dist/main.js 且包含 dist/preload.js，实际 main=${main || '空'}）。`,
+        error: `La estructura de app.asar no coincide con la versión de escritorio independiente (se esperaba main=dist/main.js y dist/preload.js; se encontró main=${main || 'vacío'}).`,
       };
     }
     version = String(pkg.version || 'unknown');
@@ -506,7 +506,7 @@ export function inspectInstallationPath(
       binaryMode: 'n/a',
       backupPath: null,
       source,
-      error: `无法读取或校验 app.asar：${(error as Error).message}`,
+      error: `No se pudo leer o validar app.asar: ${(error as Error).message}`,
     };
   }
 
@@ -535,7 +535,7 @@ export function inspectInstallationPath(
     const { state, invalid } = tryReadDeployState(canonicalResources, { stateHome: options.stateHome });
     if (invalid) {
       patchState = 'modified-unknown';
-      hint = '备份状态文件校验失败，暂不可直接还原。';
+      hint = 'Falló la validación del archivo de estado de respaldo; no es seguro restaurar directamente.';
     } else if (state) {
       try {
         const currentFp = fingerprint(canonicalResources);
@@ -545,11 +545,11 @@ export function inspectInstallationPath(
         } else if (state.version !== version) {
           patchState = 'updated-upstream';
           backupPath = state.backupPath;
-          hint = `检测到官方版本已从 ${state.version} 更新至 ${version}，请直接重新安装补丁（切勿还原旧备份）。`;
+          hint = `Se detectó una actualización oficial de ${state.version} a ${version}. Reinstala el parche directamente (no restaures el respaldo anterior).`;
         } else {
           patchState = 'modified-unknown';
           backupPath = state.backupPath;
-          hint = '安装文件在打补丁后被外部改动，还原功能已出于安全被锁定。';
+          hint = 'Los archivos de instalación se modificaron externamente después del parche; la restauración se bloqueó por seguridad.';
         }
       } catch {
         patchState = 'modified-unknown';
@@ -560,14 +560,14 @@ export function inspectInstallationPath(
         const mainText = asar.extractFile(archivePath, path.normalize('dist/main.js')).toString('utf8');
         if (mainText.includes('antigravity-model-patch:') || mainText.includes('./modelPatch/')) {
           patchState = 'modified-unknown';
-          hint = '检测到 app.asar 中已存在无备份记录的旧补丁，建议先重装干净的官方原版后再安装。';
+          hint = 'Se detectó un parche anterior sin registro de respaldo en app.asar. Reinstala una versión oficial limpia antes de continuar.';
         }
       } catch {
         // Ignore; preflight will surface detailed errors
       }
     }
   } else {
-    hint = '这是由本工具创建的 macOS 独立克隆副本（本地 Ad-hoc 签名），原版官方应用未受影响。';
+    hint = 'Esta es una copia clonada independiente de macOS creada por esta herramienta (firma ad-hoc local); la aplicación oficial no se modificó.';
   }
 
   return {
@@ -631,29 +631,29 @@ export function discoverInstallations(
 export function formatPatchStateLabel(state: PatchState | null): string {
   switch (state) {
     case 'unpatched':
-      return '官方原版（未安装补丁）';
+      return 'Original oficial (sin parche)';
     case 'patched':
-      return '已安装补丁（含可验证原版备份）';
+      return 'Parche instalado (respaldo original verificable)';
     case 'updated-upstream':
-      return '官方已升级（需重新安装补丁）';
+      return 'Actualización oficial detectada (reinstalar parche)';
     case 'modified-unknown':
-      return '文件已被外部修改或含无备份旧补丁';
+      return 'Modificado externamente o con parche sin respaldo';
     case 'clone-ready':
-      return 'macOS 克隆副本（已打补丁并重签名）';
+      return 'Copia clonada de macOS (parcheada y firmada)';
     default:
-      return '未知状态';
+      return 'Estado desconocido';
   }
 }
 
 export function formatBinaryModeLabel(mode: BinaryMode): string {
   switch (mode) {
     case 'fixed':
-      return '已修补为本地代理端口 50999 (fixed)';
+      return 'Parcheado al puerto local 50999 (fixed)';
     case 'dynamic':
-      return '原版远程端点 (dynamic，可选修补)';
+      return 'Endpoint remoto original (dynamic, parche opcional)';
     case 'unknown':
-      return '未识别的二进制布局 (unknown)';
+      return 'Estructura binaria no reconocida (unknown)';
     case 'n/a':
-      return '不适用（非 Windows 或无此文件）';
+      return 'No aplica (no es Windows o falta el archivo)';
   }
 }

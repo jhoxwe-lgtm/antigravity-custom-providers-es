@@ -107,7 +107,7 @@ describe('additive desktop integration', () => {
     expect(f.showErrorBox).not.toHaveBeenCalled();
     onFailed({}, -202, 'ERR_CERT_AUTHORITY_INVALID', '', true);
     expect(f.showErrorBox).toHaveBeenCalledWith(
-      'Antigravity could not load',
+      'No se pudo cargar Antigravity',
       expect.stringContaining('ERR_CERT_AUTHORITY_INVALID'),
     );
   });

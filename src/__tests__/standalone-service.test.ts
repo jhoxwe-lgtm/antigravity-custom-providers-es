@@ -130,7 +130,7 @@ describe('owned Node proxy and management HTTP', () => {
   it('serves a browser manager with restrictive headers and no embedded credentials', async () => {
     const html = await request(options.port, '/_addon/');
     expect(html.status).toBe(200);
-    expect(html.text).toContain('Antigravity Model Manager');
+    expect(html.text).toContain('Administrador de modelos de Antigravity');
     expect(html.text).not.toContain(token);
     expect(html.headers['content-security-policy']).toContain("frame-ancestors 'none'");
     expect(html.headers['referrer-policy']).toBe('no-referrer');
@@ -156,8 +156,8 @@ describe('owned Node proxy and management HTTP', () => {
       await vi.waitFor(() => expect(observed).toContain('/_addon/rpc'));
       expect(dom.window.location.hash).toBe('');
       expect(dom.window.sessionStorage.getItem('antigravity-addon-token')).toBe(token);
-      await vi.waitFor(() => expect(dom.window.document.body.textContent).toContain('生成旧配置迁移预览'));
-      const preview = Array.from(dom.window.document.querySelectorAll('button')).find(button => button.textContent === '生成旧配置迁移预览')!;
+      await vi.waitFor(() => expect(dom.window.document.body.textContent).toContain('Generar vista previa de migración'));
+      const preview = Array.from(dom.window.document.querySelectorAll('button')).find(button => button.textContent === 'Generar vista previa de migración')!;
       preview.click();
       await vi.waitFor(() => expect(dom.window.document.querySelector('.pm-preview')).not.toBeNull());
       expect(dom.window.document.querySelector('#agy-modal-overlay')).toBeNull();
@@ -208,7 +208,7 @@ describe('owned Node proxy and management HTTP', () => {
       dom.window.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
       expect(dom.window.location.hash).toBe('');
       await vi.waitFor(() => expect(dom.window.sessionStorage.getItem('antigravity-addon-token')).toBe(token));
-      await vi.waitFor(() => expect(dom.window.document.body.textContent).toContain('生成旧配置迁移预览'));
+      await vi.waitFor(() => expect(dom.window.document.body.textContent).toContain('Generar vista previa de migración'));
       expect(observed.indexOf('/_addon/redeem')).toBe(0);
       expect(observed).toContain('/_addon/rpc');
     } finally {
@@ -570,7 +570,7 @@ describe('owned Node proxy and management HTTP', () => {
       }, { timeout: 5000 });
       expect(clients[0].field('provider-display-name').value).toBe('Unsaved browser name');
       expect(clients[0].field('provider-api-key').value).toBe('unsaved-private-key');
-      expect(clients[0].dom.window.document.querySelector('[data-draft-status]')?.textContent).toContain('未保存');
+      expect(clients[0].dom.window.document.querySelector('[data-draft-status]')?.textContent).toContain('sin guardar');
       expect(fs.readFileSync(path.join(options.dataDirectory, 'providers.yaml'), 'utf8')).not.toContain('Unsaved browser name');
       expect(fs.existsSync(path.join(options.dataDirectory, 'provider_credentials.json'))).toBe(false);
       for (const client of clients) {

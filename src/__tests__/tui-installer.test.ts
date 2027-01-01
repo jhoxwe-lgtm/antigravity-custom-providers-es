@@ -152,8 +152,8 @@ describe('tui/payload and tui/installer', () => {
       proxyUrl: 'http://127.0.0.1:9',
     });
     expect(report.healthy).toBe(true);
-    expect(report.checks.some((c) => c.name === '补丁包完整性' && c.status === 'ok')).toBe(true);
-    expect(report.checks.some((c) => c.name === '安装目标预检' && c.status === 'ok')).toBe(true);
+    expect(report.checks.some((c) => c.name === 'Integridad del paquete de parche' && c.status === 'ok')).toBe(true);
+    expect(report.checks.some((c) => c.name === 'Verificación previa de instalación' && c.status === 'ok')).toBe(true);
 
     const uninstalled = await runUninstall({
       resources: fx.resources,
@@ -188,8 +188,8 @@ describe('tui/payload and tui/installer', () => {
       mode: 'internal-pack-asar',
       packArgs: ['s', 'c', 'p'],
     });
-    expect(() => parseTuiArgs(['--install', '--uninstall'])).toThrow(/冲突/);
-    expect(() => parseTuiArgs(['--unknown'])).toThrow(/未知参数/);
+    expect(() => parseTuiArgs(['--install', '--uninstall'])).toThrow(/conflicto/);
+    expect(() => parseTuiArgs(['--unknown'])).toThrow(/parámetro desconocido/);
   });
 
   it('supports all 7 binary build targets (including bun-* prefix and musl) and renders RUN-README', () => {

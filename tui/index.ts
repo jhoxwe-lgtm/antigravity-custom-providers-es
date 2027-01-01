@@ -69,13 +69,13 @@ export function parseTuiArgs(argv: string[]): ParsedTuiArgs {
   const parsed: ParsedTuiArgs = { mode: 'tui' };
   const setMode = (next: ParsedTuiArgs['mode']) => {
     if (parsed.mode !== 'tui' && parsed.mode !== next) {
-      throw new Error(`USAGE: 命令参数冲突（不能同时指定 --${parsed.mode} 与 --${next}）。`);
+      throw new Error(`USO: conflicto de argumentos (no puedes usar --${parsed.mode} y --${next} al mismo tiempo).`);
     }
     parsed.mode = next;
   };
   const takeValue = (flag: string, index: number): string => {
     const val = argv[index + 1];
-    if (!val || val.startsWith('--')) throw new Error(`USAGE: ${flag} 需要一个参数值。`);
+    if (!val || val.startsWith('--')) throw new Error(`USO: ${flag} requiere un valor.`);
     return val;
   };
 
@@ -110,7 +110,7 @@ export function parseTuiArgs(argv: string[]): ParsedTuiArgs {
       parsed.providerRecordId = takeValue(arg, i++);
     } else if (arg === '--mode') {
       const m = takeValue(arg, i++);
-      if (m !== 'merge' && m !== 'replace') throw new Error('USAGE: --mode 仅支持 merge 或 replace。');
+      if (m !== 'merge' && m !== 'replace') throw new Error('USO: --mode solo admite merge o replace.');
       parsed.importMode = m;
     } else if (arg === '--patch-language-server') {
       parsed.patchLanguageServer = true;
@@ -123,7 +123,7 @@ export function parseTuiArgs(argv: string[]): ParsedTuiArgs {
     } else if (arg === '--json') {
       parsed.json = true;
     } else {
-      throw new Error(`USAGE: 未知参数：${arg}（使用 --help 查看帮助）`);
+      throw new Error(`USO: parámetro desconocido: ${arg} (usa --help para ver la ayuda)`);
     }
   }
   return parsed;
@@ -133,26 +133,26 @@ export function formatHelpText(): string {
   const meta = getEmbeddedPayloadMeta();
   const guide = getDirectoryGuide(normalizePlatform());
   return [
-    `Antigravity Custom Model Enabler - 跨平台安装与数据管理工具 v${meta.addonVersion}`,
+    `Antigravity Custom Providers — Instalador y gestor de datos multiplataforma v${meta.addonVersion}`,
     '',
-    '直接双击或在终端运行（不带参数）即可进入交互式可点击 TUI 界面。',
+    'Haz doble clic o ejecútalo en la terminal sin argumentos para abrir la interfaz TUI interactiva.',
     '',
-    '可选命令行参数：',
-    '  --resources PATH               指定 Antigravity 安装目录或 resources 目录',
-    '  --data-dir DIR                 指定配置数据目录（默认 ~/.gemini/antigravity）',
-    '  --detect                       检测已安装的 Antigravity 目录并输出状态',
-    '  --check                        执行只读安装前安全预检（不修改任何文件）',
-    '  --install                      执行事务性安装（可配 --patch-language-server 或 --mac-clone）',
-    '  --uninstall / --restore        卸载补丁并还原官方原版（保留用户模型数据）',
-    '  --doctor [--json]              运行只读环境与配置诊断',
-    '  --export-yaml FILE             导出 providers.yaml（不含密钥，可加 --provider UUID）',
-    '  --import-yaml FILE             导入 providers.yaml（可加 --mode merge|replace）',
-    '  --export-bundle FILE           导出完整可迁移配置数据包 .json（含身份映射，不含密钥）',
-    '  --import-bundle FILE           校验并恢复配置数据包 .json（导入前自动备份）',
-    '  --version / -v                 显示版本与内置补丁包信息',
-    '  --help / -h                    显示此帮助信息',
+    'Argumentos opcionales de línea de comandos:',
+    '  --resources PATH               Ruta de instalación de Antigravity o de su carpeta resources',
+    '  --data-dir DIR                 Directorio de datos (por defecto ~/.gemini/antigravity)',
+    '  --detect                       Detecta instalaciones de Antigravity y muestra su estado',
+    '  --check                        Ejecuta verificación previa de solo lectura (sin modificar archivos)',
+    '  --install                      Instala de forma transaccional (admite --patch-language-server o --mac-clone)',
+    '  --uninstall / --restore        Desinstala el parche y restaura la versión original (conserva tus datos)',
+    '  --doctor [--json]              Ejecuta diagnóstico de solo lectura del entorno y la configuración',
+    '  --export-yaml FILE             Exporta providers.yaml sin claves (admite --provider UUID)',
+    '  --import-yaml FILE             Importa providers.yaml (admite --mode merge|replace)',
+    '  --export-bundle FILE           Exporta paquete portable .json sin claves (incluye identidades)',
+    '  --import-bundle FILE           Valida y restaura un paquete .json (respalda antes de escribir)',
+    '  --version / -v                 Muestra la versión e información del paquete integrado',
+    '  --help / -h                    Muestra esta ayuda',
     '',
-    `${guide.title}：`,
+    `${guide.title}:`,
     ...guide.expectedFiles.map((f) => `  - ${f}`),
   ].join('\n');
 }
@@ -161,7 +161,7 @@ function resolveCliTargetResources(explicit?: string, stateHome?: string): strin
   if (explicit) {
     const inspected = inspectInstallationPath(explicit, { stateHome, source: 'manual' });
     if (inspected.kind !== 'standalone' && inspected.kind !== 'macos-clone') {
-      throw new Error(inspected.error || `无法识别目录：${explicit}`);
+      throw new Error(inspected.error || `No se pudo reconocer el directorio: ${explicit}`);
     }
     return inspected.resourcesPath!;
   }
@@ -169,7 +169,7 @@ function resolveCliTargetResources(explicit?: string, stateHome?: string): strin
     (item) => item.kind === 'standalone' || item.kind === 'macos-clone',
   );
   if (!found?.resourcesPath) {
-    throw new Error('未能自动识别到 Antigravity 目录，请使用 --resources PATH 手动指定。');
+    throw new Error('No se detectó automáticamente Antigravity. Usa --resources PATH para indicarlo manualmente.');
   }
   return found.resourcesPath;
 }
@@ -197,7 +197,7 @@ export async function runMain(argv: string[] = process.argv.slice(2)): Promise<n
       platform: process.platform,
       arch: process.arch,
     };
-    console.log(args.json ? JSON.stringify(out, null, 2) : `antigravity-add-model TUI v${meta.addonVersion} (${meta.embedded ? 'standalone binary' : 'workspace'})`);
+    console.log(args.json ? JSON.stringify(out, null, 2) : `antigravity-add-model TUI v${meta.addonVersion} (${meta.embedded ? 'binario independiente' : 'espacio de trabajo'})`);
     return 0;
   }
 
@@ -210,13 +210,13 @@ export async function runMain(argv: string[] = process.argv.slice(2)): Promise<n
     if (args.json) {
       console.log(JSON.stringify(list, null, 2));
     } else if (list.length === 0) {
-      console.log('未自动检测到 Antigravity 目录。');
+      console.log('No se detectó automáticamente ningún directorio de Antigravity.');
     } else {
       for (const item of list) {
         console.log(
           `[${item.kind}] ${item.rootPath} (v${item.version || '?'}) | ${formatPatchStateLabel(item.patchState)} | ${formatBinaryModeLabel(item.binaryMode)}`,
         );
-        if (item.error) console.log(`  错误: ${item.error}`);
+        if (item.error) console.log(`  Error: ${item.error}`);
       }
     }
     return list.some((i) => i.kind === 'standalone' || i.kind === 'macos-clone') ? 0 : 1;
@@ -232,7 +232,7 @@ export async function runMain(argv: string[] = process.argv.slice(2)): Promise<n
     console.log(
       args.json
         ? JSON.stringify(summary, null, 2)
-        : `CHECK PASSED: Antigravity v${summary.version} at ${summary.resources} (binaryMode=${summary.binaryMode})`,
+        : `VERIFICACIÓN APROBADA: Antigravity v${summary.version} en ${summary.resources} (binaryMode=${summary.binaryMode})`,
     );
     return 0;
   }
@@ -250,7 +250,7 @@ export async function runMain(argv: string[] = process.argv.slice(2)): Promise<n
       args.json ? undefined : (evt) => console.log(`[${evt.step}/${evt.total}] ${evt.message}`),
     );
     if (args.json) console.log(JSON.stringify(result, null, 2));
-    else console.log(`INSTALLED: v${result.version} (${result.mode}) at ${result.targetApp || result.resources}`);
+    else console.log(`INSTALADO: v${result.version} (${result.mode}) en ${result.targetApp || result.resources}`);
     return 0;
   }
 
@@ -263,7 +263,7 @@ export async function runMain(argv: string[] = process.argv.slice(2)): Promise<n
       args.json ? undefined : (evt) => console.log(`[${evt.step}/${evt.total}] ${evt.message}`),
     );
     if (args.json) console.log(JSON.stringify(result, null, 2));
-    else console.log(`UNINSTALLED (${result.mode}): ${result.target}`);
+    else console.log(`DESINSTALADO (${result.mode}): ${result.target}`);
     return 0;
   }
 
@@ -295,7 +295,7 @@ export async function runMain(argv: string[] = process.argv.slice(2)): Promise<n
     console.log(
       args.json
         ? JSON.stringify({ outputPath: res.outputPath, providerCount: res.providerCount, modelCount: res.modelCount }, null, 2)
-        : `EXPORTED YAML: ${res.outputPath} (${res.providerCount} providers, ${res.modelCount} models)`,
+        : `YAML EXPORTADO: ${res.outputPath} (${res.providerCount} proveedores, ${res.modelCount} modelos)`,
     );
     return 0;
   }
@@ -310,7 +310,7 @@ export async function runMain(argv: string[] = process.argv.slice(2)): Promise<n
     console.log(
       args.json
         ? JSON.stringify(res, null, 2)
-        : `IMPORTED YAML: ${res.providerCount} providers, ${res.modelCount} models${res.backupPath ? ` (backup: ${res.backupPath})` : ''}`,
+        : `YAML IMPORTADO: ${res.providerCount} proveedores, ${res.modelCount} modelos${res.backupPath ? ` (respaldo: ${res.backupPath})` : ''}`,
     );
     return 0;
   }
@@ -324,7 +324,7 @@ export async function runMain(argv: string[] = process.argv.slice(2)): Promise<n
     console.log(
       args.json
         ? JSON.stringify({ outputPath: res.outputPath, fileNames: res.fileNames }, null, 2)
-        : `EXPORTED BUNDLE: ${res.outputPath} (${res.fileNames.join(', ')})`,
+        : `PAQUETE EXPORTADO: ${res.outputPath} (${res.fileNames.join(', ')})`,
     );
     return 0;
   }
@@ -337,7 +337,7 @@ export async function runMain(argv: string[] = process.argv.slice(2)): Promise<n
     console.log(
       args.json
         ? JSON.stringify(res, null, 2)
-        : `IMPORTED BUNDLE: ${res.restoredFiles.join(', ')}${res.backupPath ? ` (backup: ${res.backupPath})` : ''}`,
+        : `PAQUETE IMPORTADO: ${res.restoredFiles.join(', ')}${res.backupPath ? ` (respaldo: ${res.backupPath})` : ''}`,
     );
     return 0;
   }
@@ -352,7 +352,7 @@ export async function runMain(argv: string[] = process.argv.slice(2)): Promise<n
 
 export async function waitForKeyBeforeExit(): Promise<void> {
   if (!process.stdin.isTTY || !process.stdout.isTTY) return;
-  console.log('\n按任意键退出...');
+  console.log('\nPresiona cualquier tecla para salir...');
   await new Promise<void>((resolve) => {
     try {
       process.stdin.setRawMode(true);

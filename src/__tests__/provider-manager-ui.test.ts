@@ -131,10 +131,10 @@ describe('transport-neutral embedded provider manager', () => {
     expect(root.querySelectorAll('[data-provider-record-id]')).toHaveLength(2);
     expect(root.querySelector('.pm-provider-body')).toBeNull();
     const toggle = () => root.querySelector<HTMLButtonElement>('[data-action^="edit-provider-"]')!;
-    expect(toggle().textContent).toBe('编辑');
+    expect(toggle().textContent).toBe('Editar');
     toggle().click();
     expect(root.querySelectorAll('.pm-provider-body')).toHaveLength(1);
-    expect(toggle().textContent).toBe('收起');
+    expect(toggle().textContent).toBe('Contraer');
     expect(field('provider-id').value).toBe('daily');
     toggle().click();
     expect(root.querySelector('.pm-provider-body')).toBeNull();
@@ -153,7 +153,7 @@ describe('transport-neutral embedded provider manager', () => {
     expect(payload.draft.provider.models.map((model: any) => model.id)).toEqual(['same-upstream', 'same-upstream']);
     expect(payload.draft.provider.models[0].nativeRoles).toEqual([]); expect(payload.draft.provider.models[1].nativeRoles).toEqual(['executor']);
     expect(state.config!.providers['new-api'].models).toHaveLength(2);
-    expect(root.textContent).toContain('已保存');
+    expect(root.textContent).toContain('Guardado');
   });
 
   it('edits known fields without losing unknown options or changing record identities', async () => {
@@ -168,7 +168,7 @@ describe('transport-neutral embedded provider manager', () => {
   it('blocks invalid drafts locally and preserves invalid advanced text for correction', async () => {
     await mounted(); set('provider-base-url', 'not-a-url'); set('model-0-maxTokens', '-1'); set('provider-extraBody', '{broken');
     click('save-provider');
-    expect(calls('save')).toHaveLength(0); expect(root.textContent).toContain('Base URL'); expect(root.textContent).toContain('正整数');
+    expect(calls('save')).toHaveLength(0); expect(root.textContent).toContain('URL base'); expect(root.textContent).toContain('entero positivo');
     expect(field('provider-extraBody').value).toBe('{broken');
     set('provider-base-url', 'https://good.test'); set('model-0-maxTokens', '100'); set('provider-extraBody', '{"temperature":0.7}');
     click('save-provider'); await saved('save'); expect(calls('save')[0].draft.provider.extraBody).toEqual({ temperature: 0.7 });
@@ -176,9 +176,9 @@ describe('transport-neutral embedded provider manager', () => {
 
   it('requires a new model upstream ID and refuses secret fields in extraBody', async () => {
     await mounted(); click('add-model'); click('save-provider');
-    expect(root.textContent).toContain('上游 Model ID'); expect(calls('save')).toHaveLength(0);
+    expect(root.textContent).toContain('ID del modelo en el servidor'); expect(calls('save')).toHaveLength(0);
     set('model-2-id', 'manual'); set('provider-extraBody', '{"authorization":"do-not-save"}'); click('save-provider');
-    expect(root.textContent).toContain('秘密字段'); expect(calls('save')).toHaveLength(0);
+    expect(root.textContent).toContain('campos secretos'); expect(calls('save')).toHaveLength(0);
   });
 
   it('edits effort wire values, off omission, custom keys and new-session defaults', async () => {
@@ -256,7 +256,7 @@ describe('transport-neutral embedded provider manager', () => {
     expect(root.querySelector('.pm-toolbar')).toBe(toolbar);
     expect(root.querySelector('.pm-provider-list')).toBe(list);
     expect(selector.value).toBe(value);
-    expect(root.textContent).toContain('已保存');
+    expect(root.textContent).toContain('Guardado');
     const descendant = field<HTMLSelectElement>('descendant-native-target');
     const descendantValue = [...descendant.options].find((option) => option.textContent!.includes('Daily API') && option.textContent!.endsWith('/ max'))!.value;
     set('descendant-native-target', descendantValue); await saved('set-descendant-target');
@@ -277,7 +277,7 @@ describe('transport-neutral embedded provider manager', () => {
     state.revision = 'external-1';
     await controller!.reload();
     expect(field('provider-display-name').value).toBe('Typed after same-revision echo');
-    expect(root.querySelector('[data-draft-status]')?.textContent).toContain('未保存');
+    expect(root.querySelector('[data-draft-status]')?.textContent).toContain('sin guardar');
 
     // Discard and verify the same invariant after an in-place mapping mutation.
     click('cancel-provider');
@@ -290,7 +290,7 @@ describe('transport-neutral embedded provider manager', () => {
     state.revision = 'external-2';
     await controller!.reload();
     expect(field('provider-display-name').value).toBe('Typed after in-place mapping');
-    expect(root.querySelector('[data-draft-status]')?.textContent).toContain('未保存');
+    expect(root.querySelector('[data-draft-status]')?.textContent).toContain('sin guardar');
   });
 
   it('updates only the routing card when a rule is removed', async () => {
@@ -320,14 +320,14 @@ describe('transport-neutral embedded provider manager', () => {
 
   it('keeps invalid mapping references visible and never silently picks an alternative', async () => {
     state.config!.routing.defaultTarget = { kind: 'model', providerRecordId: PROVIDER, modelRecordId: MANUAL, effort: 'max' };
-    await mounted(); expect(field<HTMLSelectElement>('default-target').selectedOptions[0].textContent).toContain('失效目标');
+    await mounted(); expect(field<HTMLSelectElement>('default-target').selectedOptions[0].textContent).toContain('Objetivo no válido');
     expect(calls('set-default')).toHaveLength(0);
   });
 
   it('never fetches or displays saved plaintext and sends only changed credentials', async () => {
     await mounted(); expect(field('provider-api-key').type).toBe('password'); expect(field('provider-api-key').value).toBe('');
     expect(field('header-0-value').value).toBe(''); expect(field('header-0-name').readOnly).toBe(true);
-    expect(root.textContent).toContain('已有值不回显'); expect(root.innerHTML).not.toContain('previous-secret-value');
+    expect(root.textContent).toContain('Los valores existentes no se muestran'); expect(root.innerHTML).not.toContain('previous-secret-value');
     set('provider-api-key', 'new-write-only-key'); set('header-0-value', 'new-private-value'); click('save-provider'); await saved('save');
     expect(calls('save')[0].credentials).toEqual({ apiKey: 'new-write-only-key', headers: { 'x-existing-secret': 'new-private-value' } });
     expect(calls('save')[0].credentialRevision).toBe('secret-revision-1');
@@ -367,8 +367,8 @@ describe('transport-neutral embedded provider manager', () => {
       { id: 'bare-model' },
     ] });
     await mounted(); click('discover-models');
-    await vi.waitFor(() => expect(root.textContent).toContain('200k 上下文 · 64k 输出 · 图像 · 推理'));
-    expect(root.textContent).toContain('8.2k 上下文');
+    await vi.waitFor(() => expect(root.textContent).toContain('200k contexto · 64k salida · Imagen · Razonamiento'));
+    expect(root.textContent).toContain('8.2k contexto');
     toggle('discover-vision-reasoner', true); toggle('discover-text-model', true); toggle('discover-bare-model', true);
     click('apply-discovery');
     expect(calls('save')).toHaveLength(0);
@@ -400,7 +400,7 @@ describe('transport-neutral embedded provider manager', () => {
     overrides.discover = () => ({ models: [{ id: 'daily-model', name: 'Catalog name', contextWindow: 200000,
       maxOutputTokens: 64000, supportsVision: true, supportsThinking: true }] });
     await mounted(); click('discover-models');
-    await vi.waitFor(() => expect(root.textContent).toContain('200k 上下文'));
+    await vi.waitFor(() => expect(root.textContent).toContain('200k contexto'));
     click('apply-discovery'); click('save-provider'); await saved('save');
     const model = state.config!.providers.daily.models.find((item) => item.id === 'daily-model')!;
     expect(model.name).toBe('My daily');
@@ -435,7 +435,7 @@ describe('transport-neutral embedded provider manager', () => {
     await mounted(); set('import-yaml', 'schemaVersion: 1\nproviders: {}'); set('import-mode', 'replace'); click('preview-import');
     await vi.waitFor(() => expect(root.querySelector('[data-preview="import"]')).not.toBeNull());
     expect(calls('preview-import')[0]).toEqual({ yaml: 'schemaVersion: 1\nproviders: {}', mode: 'replace' });
-    expect(root.textContent).toContain('old-record'); expect(root.textContent).toContain('尚未应用'); expect(calls('confirm-import')).toHaveLength(0);
+    expect(root.textContent).toContain('old-record'); expect(root.textContent).toContain('aún no se ha aplicado'); expect(calls('confirm-import')).toHaveLength(0);
     expect(field(`preview-provider-${PROVIDER}-id`).readOnly).toBe(true);
     click('confirm-preview'); await saved('confirm-import'); expect(calls('confirm-import')[0]).toEqual({ token: 'import-token' });
   });
@@ -455,7 +455,7 @@ describe('transport-neutral embedded provider manager', () => {
   it('uses inline deletion confirmation and copyable YAML output', async () => {
     await mounted(); click('export-provider'); await vi.waitFor(() => expect(root.querySelector('[data-field="export-yaml"]')).not.toBeNull());
     expect(field('export-yaml').readOnly).toBe(true); expect(calls('export')[0]).toEqual({ providerRecordId: PROVIDER });
-    click('delete-provider-' + PROVIDER); expect(calls('delete')).toHaveLength(0); expect(root.textContent).toContain('同时删除模型和已保存凭据');
+    click('delete-provider-' + PROVIDER); expect(calls('delete')).toHaveLength(0); expect(root.textContent).toContain('eliminará sus modelos y credenciales guardadas');
     click('confirm-delete-provider'); await saved('delete'); expect(state.config!.providers.daily).toBeUndefined();
   });
 
@@ -495,7 +495,7 @@ describe('transport-neutral embedded provider manager', () => {
 
   it('blocks unsafe private-header names locally', async () => {
     await mounted(); click('add-header'); set('header-2-name', '__proto__'); set('header-2-value', 'secret'); click('save-provider');
-    expect(calls('save')).toHaveLength(0); expect(root.textContent).toContain('请求头名称无效');
+    expect(calls('save')).toHaveLength(0); expect(root.textContent).toContain('nombre del encabezado HTTP no es válido');
   });
 
   it.each([0, 5])('submits bounded maxRetries=%s and preserves legacy retry extensions verbatim', async (value) => {
@@ -516,7 +516,7 @@ describe('transport-neutral embedded provider manager', () => {
     await mounted();
     for (const value of ['-1', '6', '1.5']) {
       set(`${prefix}-maxRetries`, value); click('save-provider');
-      expect(calls('save')).toHaveLength(0); expect(root.textContent).toContain('maxRetries 必须为 0..5 的整数');
+      expect(calls('save')).toHaveLength(0); expect(root.textContent).toContain('debe ser un entero entre 0 y 5');
       expect(field(`${prefix}-maxRetries`).value).toBe(value);
     }
   });
@@ -559,7 +559,7 @@ describe('transport-neutral embedded provider manager', () => {
     set('provider-display-name', 'Local label'); set('provider-api-key', 'draft-secret-key'); set('header-0-value', 'draft-secret-header');
     state.config!.providers.daily.displayName = 'Server label';
     click('save-provider'); await saved('save'); click('defer-conflicts');
-    expect(root.textContent).toContain('冲突尚未处理'); expect(calls('save')).toHaveLength(1);
+    expect(root.textContent).toContain('Conflicto pendiente'); expect(calls('save')).toHaveLength(1);
     expect(field('provider-api-key').value).toBe('draft-secret-key'); expect(field('header-0-value').value).toBe('draft-secret-header');
     click('resume-conflicts'); chooseConflict('provider.displayName', 'local');
     overrides.save = () => { throw new Error('retry rejected draft-secret-key draft-secret-header'); };
@@ -579,7 +579,7 @@ describe('transport-neutral embedded provider manager', () => {
     state.config!.providers.daily.models = state.config!.providers.daily.models.filter((model) => model.recordId !== MODEL);
     state.config!.providers.daily.models[0].name = 'Concurrent sibling'; state.config!.providers.daily.baseURL = 'https://server.test';
     click('save-provider'); await saved('save');
-    expect(root.textContent).toContain('恢复本地记录'); expect(root.textContent).toContain('采用服务器删除');
+    expect(root.textContent).toContain('Restaurar registro local'); expect(root.textContent).toContain('Aceptar eliminación del servidor');
     click('retry-conflicts'); expect(calls('save')).toHaveLength(1);
     expect(field('provider-api-key').value).toBe('keep-until-success');
     chooseConflict(`provider.models[${MODEL}]`, choice); click('retry-conflicts'); await saved('save', 2);
@@ -594,7 +594,7 @@ describe('transport-neutral embedded provider manager', () => {
     await mounted(); overrides.save = concurrentWrite; click('remove-model-0');
     state.config!.providers.daily.models[0].name = 'Keep server model'; state.config!.providers.daily.models[1].maxTokens = 456;
     click('save-provider'); await saved('save');
-    expect(root.textContent).toContain('采用本地删除'); expect(root.textContent).toContain('保留服务器记录');
+    expect(root.textContent).toContain('Aplicar eliminación local'); expect(root.textContent).toContain('Conservar registro del servidor');
     chooseConflict(`provider.models[${MODEL}]`, choice); click('retry-conflicts'); await saved('save', 2);
     const models = calls('save')[1].draft.provider.models;
     expect(models.some((model: any) => model.recordId === MODEL)).toBe(choice === 'server');
@@ -614,7 +614,7 @@ describe('transport-neutral embedded provider manager', () => {
       expect(calls('save')[1].credentials.apiKey).toBe('restore-key');
     } else {
       expect(calls('save')).toHaveLength(1); expect(calls('delete')).toHaveLength(0);
-      expect(state.config!.providers.daily).toBeUndefined(); expect(root.textContent).toContain('已采用删除');
+      expect(state.config!.providers.daily).toBeUndefined(); expect(root.textContent).toContain('Eliminación aplicada');
     }
   });
 

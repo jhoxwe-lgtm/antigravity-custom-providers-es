@@ -43,9 +43,9 @@ export function install(getLanguageServerPort: () => number, getNativeWindows?: 
       if (!isMainFrame || code === -3 || win.isDestroyed()) return;
       console.error('[Model Patch] Desktop page failed to load:', code, description);
       dialog.showErrorBox(
-        'Antigravity could not load',
-        `${description} (${code})\n\nCheck the Electron and language-server logs. ` +
-          'If this began after an update, reinstall a clean vendor build and run the patch preflight again.',
+        'No se pudo cargar Antigravity',
+        `${description} (${code})\n\nRevisa los registros de Electron y del servidor de lenguaje. ` +
+          'Si esto comenzó después de una actualización, reinstala una compilación limpia del proveedor y vuelve a ejecutar la verificación previa del parche.',
       );
     });
     win.webContents.on('preload-error', (_event, _preload, error) => {

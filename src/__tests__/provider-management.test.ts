@@ -71,7 +71,7 @@ describe('provider management discovery adapter', () => {
   it.each(['https://different.test/tenant-a/v1', 'https://example.test/tenant-b/v1', 'https://example.test/tenant-a/v1?tenant=other'])
   ('requires fresh credentials on endpoint change (%s)', async (baseURL) => {
     const value = setup(), provider = saved(value), before = fs.readFileSync(value.service.runtime.credentials.filename, 'utf8');
-    await expect(value.call('discover', { providerRecordId: provider.recordId, baseURL })).rejects.toThrow(/fresh|different|chang/i);
+    await expect(value.call('discover', { providerRecordId: provider.recordId, baseURL })).rejects.toThrow(/credenciales nuevas|cambiar el protocolo|dirección/i);
     expect(value.discoverModels).not.toHaveBeenCalled(); expect(fs.readFileSync(value.service.runtime.credentials.filename, 'utf8')).toBe(before);
   });
 
@@ -92,7 +92,7 @@ describe('provider management discovery adapter', () => {
 
   it('treats a protocol change as an authentication boundary and rejects masked fresh drafts', async () => {
     const value = setup(), provider = saved(value);
-    await expect(value.call('discover', { providerRecordId: provider.recordId, api: 'google-generative-ai' })).rejects.toThrow(/fresh|chang/i);
+    await expect(value.call('discover', { providerRecordId: provider.recordId, api: 'google-generative-ai' })).rejects.toThrow(/credenciales nuevas|cambiar el protocolo/i);
     await expect(value.call('discover', { providerRecordId: provider.recordId, baseURL: 'https://different.test/v1', apiKey: '********' })).rejects.toThrow();
     expect(value.discoverModels).not.toHaveBeenCalled();
   });
@@ -119,7 +119,7 @@ describe('provider management discovery adapter', () => {
   it('sanitizes thrown and returned adapter errors without echoing any key/header value', async () => {
     const value = setup(), provider = saved(value);
     value.discoverModels.mockRejectedValueOnce(new Error('server echoed stored-private-key stored-private-header'));
-    await expect(value.call('discover', { providerRecordId: provider.recordId })).rejects.toThrow('Model discovery failed');
+    await expect(value.call('discover', { providerRecordId: provider.recordId })).rejects.toThrow('Falló la detección de modelos');
     value.discoverModels.mockResolvedValueOnce({ success: false, error: 'stored-private-key stored-private-header' });
     try { await value.call('discover', { providerRecordId: provider.recordId }); }
     catch (error) { expect(String(error)).not.toMatch(/stored-private-key|stored-private-header/); }

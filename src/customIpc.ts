@@ -20,7 +20,7 @@ export function registerCustomModelHandlers(getNativeWindows: NativeFrontendWind
     const windows = getNativeWindows().filter((win) => !win.isDestroyed());
     for (const win of windows) win.webContents.send('storage:providers-changed');
     return { confirmed: false, deferred: true, windows: windows.length,
-      reason: 'Saved. The native picker shows the change on its next catalog refresh.' };
+      reason: 'Guardado. El selector nativo mostrará el cambio en la próxima actualización del catálogo.' };
   } });
   let observedRevision: string | undefined;
   let observedStatus: string | undefined;
@@ -37,7 +37,7 @@ export function registerCustomModelHandlers(getNativeWindows: NativeFrontendWind
   });
   if (providers.runtime.enabled()) {
     try { providers.runtime.watch(); }
-    catch { console.warn('[Model Patch] Provider configuration is unavailable; repair the YAML file before using custom models.'); }
+    catch { console.warn('[Model Patch] La configuración de proveedores no está disponible; repara el archivo YAML antes de usar modelos personalizados.'); }
   }
   const handle = (channel: string, action: (...args: unknown[]) => unknown) => {
     ipcMain.handle(channel, async (_event, ...args) => {

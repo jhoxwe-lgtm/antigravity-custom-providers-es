@@ -164,7 +164,7 @@ async function fixture(options: FixtureOptions = {}) {
   }
   async function ready(): Promise<void> {
     await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith('storage:providers-get'));
-    await vi.waitFor(() => expect(host()?.textContent).not.toContain('正在载入配置'));
+    await vi.waitFor(() => expect(host()?.textContent).not.toContain('Cargando configuración'));
     // Saved providers start collapsed; these cases exercise the editor itself.
     host()?.querySelector<HTMLButtonElement>('[data-action^="edit-provider-"]')?.click();
   }
@@ -362,7 +362,7 @@ describe('provider manager preload integration', () => {
     const legacy = { ...initialState(), mode: 'legacy', status: 'missing', canInitialize: false };
     const f = await fixture({ state: legacy });
     await f.ready();
-    expect(f.host()?.textContent).toContain('旧配置迁移预览');
+    expect(f.host()?.textContent).toContain('Generar vista previa de migración');
     expect(f.invoke).not.toHaveBeenCalledWith('storage:providers-preview-migration');
     expect(f.invoke).not.toHaveBeenCalledWith('storage:providers-confirm-migration');
     expect(f.invoke).not.toHaveBeenCalledWith('storage:providers-initialize');
@@ -467,7 +467,7 @@ describe('provider manager preload integration', () => {
 
   it('reports missing and failing global mount hooks in the settings surface', async () => {
     const missing = await fixture({ installUi: false });
-    expect(missing.host()?.querySelector('[role="alert"]')?.textContent).toContain('could not be loaded');
+    expect(missing.host()?.querySelector('[role="alert"]')?.textContent).toContain('No se pudo cargar');
     expect(missing.invoke).not.toHaveBeenCalled();
 
     const failed = await fixture({ hook: () => { throw new Error('mount hook failed'); } });
